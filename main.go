@@ -189,13 +189,19 @@ func main() {
 	}
 
 	databases := db.NewDatabasesContext(workCtx, logger, m)
+	exporter := collector.NewExporterContext(workCtx, logger, m, databases)
 	closeDatabases := func() error {
+		// Background metric refreshes still use the database connections.
+		stopCtx, cancelStop := context.WithTimeout(context.Background(), shutdownTimeout)
+		defer cancelStop()
+		if err := exporter.StopRefreshes(stopCtx); err != nil {
+			return fmt.Errorf("stop background metric refreshes: %w", err)
+		}
 		if err := db.CloseDatabases(databases); err != nil {
 			return err
 		}
 		return oci.CleanupWallets()
 	}
-	exporter := collector.NewExporterContext(workCtx, logger, m, databases)
 	prometheus.MustRegister(exporter)
 	prometheus.MustRegister(cversion.NewCollector("oracledb_exporter"))
 

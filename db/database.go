@@ -104,6 +104,16 @@ func (d *Database) StartupReady() bool {
 	return d.startupReady.Load()
 }
 
+// MaxOpenConnections returns the maximum number of open connections to the database, or 0 if the
+// number is unlimited.
+func (d *Database) MaxOpenConnections() int {
+	maxOpenConns, _ := effectiveSQLPoolLimits(d.Config)
+	if maxOpenConns < 0 {
+		return 0
+	}
+	return maxOpenConns
+}
+
 // WarmupConnectionPool serially acquires connections to "warm up" the connection pool.
 func (d *Database) WarmupConnectionPool(logger *slog.Logger, backoff time.Duration) error {
 	d.reconnectAttemptMU.Lock()
@@ -274,15 +284,13 @@ func (d *Database) Ping(logger *slog.Logger, backoff time.Duration) error {
 		return err
 	}
 
-	d.reconnectMU.Lock()
-	defer d.reconnectMU.Unlock()
 	if err != nil {
-		d.up = 0
-		d.invalidateLocked(backoff)
+		d.setUp(0)
+		d.invalidate(backoff)
 		return err
 	}
-	d.up = 1
-	d.clearInvalidLocked()
+	d.setUp(1)
+	d.clearInvalid()
 	return nil
 }
 
@@ -430,8 +438,8 @@ func (d *Database) retireCredentials(failedSession *sql.DB, backoff time.Duratio
 		return
 	}
 	d.Session = nil
-	d.up = 0
-	d.invalidateLocked(backoff)
+	d.setUp(0)
+	d.invalidate(backoff)
 	d.reconnectMU.Unlock()
 	if failedSession != nil {
 		_ = failedSession.Close()
