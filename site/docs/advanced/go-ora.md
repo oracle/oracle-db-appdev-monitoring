@@ -5,7 +5,9 @@ sidebar_position: 5
 
 # Using the go-ora database driver
 
-The Oracle AI Database Metrics Exporter experimentally supports compiling with the [go-ora database driver](https://github.com/sijms/go-ora).  By default, the exporter compiles using the `godror` database driver, which uses CGO execution to invoke Oracle Instant Client. the go-ora driver presents an option for users who want to use a "thin" database client without the Oracle Instant Client and CGO.
+:::warning Deprecated driver
+Support for go-ora is deprecated and will be removed in a later release. To continue using a thin driver, migrate to [go-oracledb](../configuration/go-oracledb.md).
+:::
 
 ### Configuring go-ora
 

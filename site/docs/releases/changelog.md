@@ -9,6 +9,7 @@ List of upcoming and historic changes to the exporter.
 
 ### Next, TBD
 
+- Support for [go-ora](../advanced/go-ora.md) is deprecated and will be removed in a later release. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
 - The macOS release build script builds godror and go-oracledb together for each selected build mode. Thin archives add `-thin` before the version, and thin image tags use `<version>-thin-<arch>`. See [Builds](./builds.md).
 - Updated third-party dependencies
 - Add [OCI Autonomous Database discovery](../configuration/dynamic/oci-adb.md) through `databasesFrom.oci`, with compartment, lifecycle-state, and freeform-tag filters, secure TLS/mTLS connection profiles, and OCI Vault credentials. Static database configuration takes precedence over discovered targets with the same name.

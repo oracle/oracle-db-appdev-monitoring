@@ -40,20 +40,6 @@ For example, pull the published thick image for release 2.5.2 with the following
 docker pull container-registry.oracle.com/database/observability-exporter:2.5.2
 ```
 
-### Build both variants on macOS
-
-Run the release script from a macOS arm64 host with Go, Make, and Docker available. Set `VERSION` to the version you want to build.
-
-```bash
-./build-all-macos.sh -v "$VERSION" -cmu
-```
-
-- `-c` builds both Linux container images for each driver and extracts their glibc 2.28 archives into `dist/`.
-- `-m` builds both macOS arm64 archives into `dist/`.
-- `-u` builds both Linux binary variants on Ubuntu 24.04 for arm64 and amd64 and copies the archives into `dist/`.
-
-Choose the flags for the outputs you need. The script clears the contents of `dist/` at the start of the build.
-
 ### Build the Oracle AI Database Metrics Exporter
 
 Follow these steps to build the metrics exporter on a Ubuntu Linux system.
