@@ -20,11 +20,6 @@ const docsSeo: Record<string, DocSeoMetadata> = {
       'Compile and run the exporter with the go-ora Oracle database driver without Oracle Instant Client or CGO.',
     keywords: ['go-ora', 'Oracle database driver', 'CGO', 'Oracle AI Database Metrics Exporter'],
   },
-  'advanced/go-oracledb': {
-    description:
-      'Build and configure experimental go-oracledb driver support without Oracle Instant Client or CGO.',
-    keywords: ['go-oracledb', 'Oracle database driver', 'CGO', 'Oracle AI Database Metrics Exporter'],
-  },
   'advanced/go-runtime': {
     description:
       'Control the exporter Go runtime resource limits for deployments with constrained memory or many exporter instances.',
@@ -69,6 +64,11 @@ const docsSeo: Record<string, DocSeoMetadata> = {
     description:
       'Discover OCI Autonomous Databases using compartment, lifecycle, and freeform tag filters with OCI Vault credentials.',
     keywords: ['OCI', 'Autonomous Database', 'tag-based discovery', 'OCI Vault'],
+  },
+  'configuration/go-oracledb': {
+    description:
+      'Configure database connections and wallets for the thin Oracle AI Database Metrics Exporter using go-oracledb.',
+    keywords: ['go-oracledb', 'thin driver', 'Oracle Database', 'Oracle Wallet'],
   },
   'configuration/hashicorp-vault': {
     description:
@@ -122,8 +122,8 @@ const docsSeo: Record<string, DocSeoMetadata> = {
   },
   'releases/builds': {
     description:
-      'Find cross-platform Oracle AI Database Metrics Exporter builds and release download instructions.',
-    keywords: ['exporter downloads', 'release builds', 'Linux', 'ARM64', 'AMD64'],
+      'Find thick and thin Oracle AI Database Metrics Exporter binary archives, container image tags, and release build commands.',
+    keywords: ['exporter downloads', 'release builds', 'thin images', 'Linux', 'macOS'],
   },
   'releases/changelog': {
     description:
