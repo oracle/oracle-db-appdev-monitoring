@@ -1,34 +1,27 @@
 ---
-title: go-oracledb Driver
-sidebar_position: 6
+title: Thin Driver (go-oracledb)
+sidebar_position: 4
 ---
 
-# Using the go-oracledb database driver
+# Configure the go-oracledb thin driver
 
-The exporter experimentally supports Oracle's [go-oracledb driver](https://github.com/oracle/go-oracledb). This pure Go driver supports Oracle Database 19c and later and does not require CGO or Oracle Instant Client. The default build continues to use godror.
+The thin exporter uses Oracle's [go-oracledb driver](https://github.com/oracle/go-oracledb). This pure Go driver supports Oracle Database 19c and later and runs without CGO or Oracle Instant Client. See [Builds](../releases/builds.md) for thin binaries and container tags.
 
 ### Build with go-oracledb
 
 ```bash
-CGO_ENABLED=0 go build -tags oracledb
-# Or build packaged artifacts:
-make go-build TAGS=oracledb CGO_ENABLED=0
-# Run tests:
-make go-test-oracledb
+make go-build DRIVER=oracledb CGO_ENABLED=0
 ```
 
-Select one experimental driver tag at a time; do not combine `oracledb` and `goora`.
-
-To build a Linux container locally:
+To build a Linux arm64 container locally, use `docker-arm`. For amd64, use `docker-amd`.
 
 ```bash
-make docker-arm TAGS=oracledb CGO_ENABLED=0 DOCKER_TARGET=exporter-oracledb
-# For AMD64, use docker-amd instead of docker-arm.
+make docker-arm DRIVER=oracledb
 ```
 
 ### Configure connections
 
-Use separate username and password settings and an Easy Connect string or full connect descriptor in `database.url`:
+The thin exporter requires a database username and password. Set them separately from the Easy Connect string or full connect descriptor in `databases.<name>.url`.
 
 ```yaml
 databases:
@@ -52,8 +45,8 @@ Use driver-supported Easy Connect query parameters for connection options. See t
 
 ### OCI wallets
 
-[OCI Autonomous Database discovery](../configuration/dynamic/oci-adb.md) uses the supplied `ewallet.pem` directly. A minimal wallet ZIP for this driver contains only `ewallet.pem`, including the client private key, client certificate, and CA certificates. No SSO-to-PEM conversion is performed.
+[OCI Autonomous Database discovery](./dynamic/oci-adb.md) uses the supplied `ewallet.pem` directly. A minimal wallet ZIP for this driver contains only `ewallet.pem`, including the client private key, client certificate, and CA certificates.
 
 For an encrypted PEM private key, configure its wallet password with `ORACLE_GO_WALLET_PASSWORD` (or `oracle.go.wallet_password`, which takes precedence). This is a process-wide native driver setting. Automatic OCI wallet generation uses this same configured password; an unencrypted supplied PEM needs no password. See the discovery guide for minimal files, shared-wallet ZIPs, and generation requirements.
 
-For a static database, `tnsAdmin` identifies a directory containing `ewallet.pem` when `url` supplies a full descriptor or Easy Connect address. This configures wallet material; TNS alias lookup is not added. Credential files are used as supplied. External directories remain untouched, and discovery-owned directories are cleaned up after pools close.
+For a static database, set `tnsAdmin` to the directory containing `ewallet.pem` and provide the full connect descriptor or Easy Connect address in `url`. If you connect using a TNS alias today, copy the descriptor for that alias into `url`. Discovery-owned wallet directories are cleaned up after connection pools close.

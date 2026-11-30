@@ -17,6 +17,11 @@ function HomepageHeader() {
           {siteConfig.title}
         </Heading>
         <p className="hero__subtitle">{siteConfig.tagline}</p>
+        <p className={styles.supportedDrivers}>
+          The officially supported drivers are <Link to="/docs/next/releases/builds">godror</Link>,
+          a thick driver that requires Oracle Instant Client, and{' '}
+          <Link to="/docs/next/configuration/go-oracledb">go-oracledb</Link>, a pure Go thin driver.
+        </p>
         <div className={styles.buttons}>
           <Link
             className="button button--secondary button--lg"

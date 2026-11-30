@@ -87,7 +87,7 @@ An explicit `url` configuration tag is passed unchanged to the driver, as with a
 | --- | --- | --- |
 | godror | Unchanged OCI connection string | Per-target auto-login wallet selected by `MY_WALLET_DIRECTORY` in the OCI descriptor |
 | go-ora | Encoded descriptor with SSL and certificate verification enabled | Per-target wallet option using `cwallet.sso` |
-| go-oracledb (experimental) | Full OCI descriptor | Supplied `ewallet.pem`, read directly from the per-connector wallet directory |
+| [go-oracledb](../go-oracledb.md) | Full OCI descriptor | Supplied `ewallet.pem`, read directly from the per-connector wallet directory |
 
 This table describes implemented paths validated by local configuration and driver tests. Live OCI connections still require validation for the intended deployment. go-ora uses certificate-chain and hostname verification; it does not independently enforce the descriptor's full `SSL_SERVER_CERT_DN` constraint.
 
@@ -105,7 +105,7 @@ Place the files at the ZIP root, without an enclosing directory. Discovery obtai
 | --- | --- | --- |
 | godror | `cwallet.sso` | The OCI descriptor points to the mounted or extracted wallet directory. |
 | go-ora | `cwallet.sso` | The connector reads the supplied auto-login wallet directly. |
-| go-oracledb (experimental) | `ewallet.pem` | The connector reads the supplied PEM directly. It must contain the client private key, matching client certificate, and CA certificates. |
+| go-oracledb | `ewallet.pem` | The connector reads the supplied PEM directly. It must contain the client private key, matching client certificate, and CA certificates. |
 
 For a ZIP shared by all three driver builds, include **`cwallet.sso` and `ewallet.pem`**. The exporter does not convert, decrypt, derive, or rewrite these credential files.
 
@@ -183,4 +183,4 @@ OCI_DISCOVERY_TEST_CONFIG=/absolute/path/discovery-test.yaml go test -tags goora
 OCI_DISCOVERY_TEST_CONFIG=/absolute/path/discovery-test.yaml go test -tags oracledb ./collector -run '^TestOCIDiscoveryLiveScrape$' -count=1 -v
 ```
 
-Both walletless TLS and automatic mTLS can be exercised with the experimental go-oracledb build. For mTLS targets without a wallet secret, this test calls OCI wallet generation. It does not create databases, change access controls, or rotate passwords. A test run must produce one probe metric per discovered target to pass.
+Both walletless TLS and automatic mTLS can be exercised with the thin go-oracledb build. For mTLS targets without a wallet secret, this test calls OCI wallet generation. It does not create databases, change access controls, or rotate passwords. A test run must produce one probe metric per discovered target to pass.

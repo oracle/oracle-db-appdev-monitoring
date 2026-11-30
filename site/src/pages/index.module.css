@@ -23,3 +23,8 @@
   flex-wrap: wrap;
   gap: 1rem;
 }
+
+.supportedDrivers a {
+  color: inherit;
+  text-decoration: underline;
+}

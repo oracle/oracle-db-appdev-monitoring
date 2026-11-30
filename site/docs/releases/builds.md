@@ -3,7 +3,7 @@ title: Builds
 sidebar_position: 3
 ---
 
-The Oracle AI Database Metrics Exporter publishes cross-platform builds for each release.
+The exporter builds in two variants. The thick build uses godror and requires Oracle Instant Client, which the thick container image includes. The thin build uses [go-oracledb](../configuration/go-oracledb.md) and runs without Oracle Instant Client or CGO.
 
 Binaries:
 - linux/amd64
@@ -16,11 +16,25 @@ Container images:
 
 ### Pre-built binaries
 
-Download pre-built binaries from the metrics exporter [GitHub Releases page](https://github.com/oracle/oracle-db-appdev-monitoring/releases).
+Check the [GitHub Releases page](https://github.com/oracle/oracle-db-appdev-monitoring/releases) for the archives available for your release. Choose the archive for your operating system, architecture, and driver. For example, the Linux arm64 builds use the following names.
 
-`linux-amd64`, `linux-arm64`, and  `darwin-arm64` binaries are included, built using GLIBC 2.39. If you require a specific target architecture or are using an older verison of GLIBC, it's recommended to build the metrics exporter binary yourself.
+| Driver | Linux arm64 archive |
+| --- | --- |
+| Thick (godror) | `oracledb_exporter-<version>.linux-arm64.tar.gz` |
+| Thin (go-oracledb) | `oracledb_exporter-thin-<version>.linux-arm64.tar.gz` |
+
+For macOS on Apple silicon, look for `.darwin-arm64.tar.gz`. Linux archives extracted from the Oracle Linux 8 images end in `-glibc-2.28.tar.gz`. Both driver variants contain an executable named `oracledb_exporter`.
 
 ### Container images
+
+The macOS release build produces the following per-architecture tags. Check Oracle Container Registry for the tags available for your release.
+
+| Driver | Linux arm64 | Linux amd64 |
+| --- | --- | --- |
+| Thick (godror) | `<version>-arm64` | `<version>-amd64` |
+| Thin (go-oracledb) | `<version>-thin-arm64` | `<version>-thin-amd64` |
+
+For example, pull the published thick image for release 2.5.2 with the following command.
 
 ```bash
 docker pull container-registry.oracle.com/database/observability-exporter:2.5.2
@@ -48,7 +62,7 @@ make go-build-linux-amd64
 
 Linux arm64 (requires `gcc-aarch64-linux-gnu`):
 
-``bash
+```bash
 make go-build-linux-gcc-arm64
 ``
 
@@ -57,6 +71,8 @@ Darwin arm64 (requires MacOS platform compilers):
 ```bash
 make go-build-darwin-arm64
 ```
+
+For a thin archive, add `DRIVER=oracledb` to any of these targets. For example, `make go-build-linux-amd64 DRIVER=oracledb` produces `oracledb_exporter-thin-<version>.linux-amd64.tar.gz`.
 
 #### How to build metrics exporter container images
 
@@ -91,11 +107,11 @@ make go-build
 
 You will now have a tar.gz and binary file in the `dist/` directory, named according to your target platform.
 
-For example, for the darwin-arm64 platform:
+For example, the thick Linux arm64 build produces the following files.
 
 ```
 dist/
-├── oracledb_exporter-2.40.darwin-arm64
+├── oracledb_exporter-<version>.linux-arm64
 │   └── oracledb_exporter
-└── oracledb_exporter-2.40.darwin-arm64.tar.gz
+└── oracledb_exporter-<version>.linux-arm64.tar.gz
 ```

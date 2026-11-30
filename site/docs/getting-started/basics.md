@@ -115,13 +115,15 @@ docker run -it --rm \
     --config.file=/exporter/config.yaml
 ```
 
+To run the thin exporter in a container, use the [thin image tag](../releases/builds.md#container-images) for your release and architecture with the same `--config.file` option.
+
 ## Standalone Binary
 
-Pre-compiled versions for Linux, ARM and Darwin 64-bit can be found under [releases](https://github.com/oracle/oracle-db-appdev-monitoring/releases).
+See [Builds](../releases/builds.md#pre-built-binaries) to select an archive for your platform. Archives with `-thin` in the name use [go-oracledb](../configuration/go-oracledb.md) and run without Oracle Instant Client.
 
-In order to run, you'll need the [Oracle Instant Client Basic](http://www.oracle.com/technetwork/database/features/instant-client/index-097480.html) for your operating system. Only the basic version is required for the exporter.
+For the thick binary, install [Oracle Instant Client Basic](http://www.oracle.com/technetwork/database/features/instant-client/index-097480.html) for your operating system.
 
-> NOTE: If you are running the Standalone binary on a Mac ARM platform you must set the variable `DYLD_LIBRARY_PATH` to the location of where the instant client installed. For example `export DYLD_LIBRARY_PATH=/lib/oracle/instantclient_23_3`.
+For the thick binary on macOS arm64, set `DYLD_LIBRARY_PATH` to the Instant Client directory. For example, `export DYLD_LIBRARY_PATH=/lib/oracle/instantclient_23_3`.
 
 The exporter requires a YAML configuration file. Pass it with `--config.file`, or set the `CONFIG_FILE` environment variable.
 
@@ -137,8 +139,8 @@ You may reference environment variables from the configuration file. For a simpl
 - `DB_PASSWORD` is the password for that user, e.g., `<your-password>`
 - `DB_CONNECT_STRING` is the connection string, e.g., `localhost:1521/freepdb1`
 - `DB_ROLE` (Optional) can be set to `SYSDBA` or `SYSOPER` if you want to connect with one of those roles, however Oracle recommends that you connect with the lowest possible privileges and roles necessary for the exporter to run.
-- `ORACLE_HOME` is the location of the Oracle Instant Client, e.g., `/lib/oracle/21/client64/lib`.
-- `TNS_ADMIN` is the location of your (unzipped) wallet.  The `DIRECTORY` set in the `sqlnet.ora` file must match the path that it will be mounted on inside the container.
+- With godror, `ORACLE_HOME` is the location of the Oracle Instant Client, e.g., `/lib/oracle/21/client64/lib`.
+- In the godror wallet example, `TNS_ADMIN` is the location of your unzipped wallet. The `DIRECTORY` set in `sqlnet.ora` must match the path where the wallet is mounted inside the container.
 
 All exporter settings other than selecting the configuration file are configured in YAML. The following example puts the logfile in the current location with the filename `alert.log` and loads the default metrics file (`default-metrics.toml`) from the current location.
 

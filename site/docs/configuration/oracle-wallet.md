@@ -55,6 +55,8 @@ The exporter supports loading database username and password information from th
 
 ### Using a Wallet 
 
+The examples below use godror. For the thin build, follow the [go-oracledb wallet instructions](./go-oracledb.md#oci-wallets).
+
 For mutual TLS (mTLS) connections, you must use an Oracle Wallet.
 
 If you are using Oracle Autonomous Database with mTLS, for example, you can download and unzip the wallet from the Oracle Cloud Infrastructure (OCI) console.

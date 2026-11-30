@@ -3,20 +3,26 @@ OS_TYPE        ?= $(shell uname -s | tr '[:upper:]' '[:lower:]')
 ARCH_TYPE      ?= $(subst x86_64,amd64,$(patsubst i%86,386,$(ARCH)))
 GOOS           ?= $(shell go env GOOS)
 GOARCH         ?= $(shell go env GOARCH)
-TAGS           ?= godror
+DRIVER         ?= godror
+TAGS           ?= $(DRIVER)
 PLATFORM       ?= amd64
-DOCKER_TARGET  ?= exporter-godror
-CGO_ENABLED    ?= 1
+DOCKER_TARGET  ?= exporter-$(DRIVER)
+CGO_ENABLED    ?= $(if $(filter godror,$(DRIVER)),1,0)
 VERSION        ?= 2.5.2
 LDFLAGS        := -X main.Version=$(VERSION)
 GOFLAGS        := -ldflags "$(LDFLAGS) -s -w" --tags $(TAGS)
 BUILD_ARGS      = --build-arg VERSION=$(VERSION)
 OUTDIR          = ./dist
+DRIVER_SUFFIX   = $(if $(filter oracledb,$(DRIVER)),-thin)
+ARTIFACT_PREFIX = oracledb_exporter$(DRIVER_SUFFIX)-$(VERSION)
+ARTIFACT_DIR    = $(ARTIFACT_PREFIX).$(GOOS)-$(GOARCH)
 COMPOSE_CONFIG_FILE ?= config.yaml
 
 IMAGE_NAME     ?= container-registry.oracle.com/database/observability-exporter
 IMAGE_ID       ?= $(IMAGE_NAME):$(VERSION)
 IMAGE_ID_LATEST?= $(IMAGE_NAME):latest
+PLATFORM_IMAGE  = $(IMAGE_ID)$(DRIVER_SUFFIX)-$(PLATFORM)
+GLIBC_VERSION   = 2.28
 
 ORACLE_LINUX_BASE_IMAGE ?= ghcr.io/oracle/oraclelinux:8-slim
 
@@ -34,11 +40,11 @@ version:
 .PHONY: go-build
 go-build:
 	@echo "Build $(OS_TYPE)"
-	mkdir -p $(OUTDIR)/oracledb_exporter-$(VERSION).$(GOOS)-$(GOARCH)/
-	go build $(GOFLAGS) -o $(OUTDIR)/oracledb_exporter-$(VERSION).$(GOOS)-$(GOARCH)/oracledb_exporter$(EXT)
+	mkdir -p $(OUTDIR)/$(ARTIFACT_DIR)/
+	go build $(GOFLAGS) -o $(OUTDIR)/$(ARTIFACT_DIR)/oracledb_exporter$(EXT)
 	cp default-metrics.toml $(OUTDIR)/$(DIST_DIR)
 	#cp teq-default-metrics.toml $(OUTDIR)/$(DIST_DIR)/default-metrics.toml
-	(cd dist ; tar cfz oracledb_exporter-$(VERSION).$(GOOS)-$(GOARCH).tar.gz oracledb_exporter-$(VERSION).$(GOOS)-$(GOARCH))
+	tar -C $(OUTDIR) -czf $(OUTDIR)/$(ARTIFACT_DIR).tar.gz $(ARTIFACT_DIR)
 
 .PHONY: go-build-linux-amd64
 go-build-linux-amd64:
@@ -68,7 +74,11 @@ go-build-windows-amd64:
 go-build-windows-x86:
 	CGO_ENABLED=$(CGO_ENABLED) GOOS=windows GOARCH=386 $(MAKE) go-build -j2
 
+.PHONY: dist linux-release-archives
 dist: go-build-linux-gcc-arm64 go-build-linux-amd64
+
+linux-release-archives:
+	@printf '%s\n' $(ARTIFACT_PREFIX).linux-amd64.tar.gz $(ARTIFACT_PREFIX).linux-arm64.tar.gz
 
 go-lint:
 	@echo "Linting codebase"
@@ -122,12 +132,27 @@ docker-arm:
 docker-amd:
 	@$(MAKE) PLATFORM=amd64 docker-platform
 
+.PHONY: docker-release-artifacts docker-platform-archive
+docker-release-artifacts:
+	@$(MAKE) PLATFORM=arm64 docker-platform-archive
+	@$(MAKE) PLATFORM=amd64 docker-platform-archive
+
+docker-platform-archive: docker-platform
+	@set -eu; \
+	artifact_dir="$(ARTIFACT_PREFIX).linux-$(PLATFORM)"; \
+	mkdir -p "$(OUTDIR)/$$artifact_dir"; \
+	container=$$(docker create --platform linux/$(PLATFORM) "$(PLATFORM_IMAGE)"); \
+	trap 'docker rm "$$container" >/dev/null' EXIT; \
+	docker cp "$$container:/oracledb_exporter" "$(OUTDIR)/$$artifact_dir/oracledb_exporter"; \
+	chmod +x "$(OUTDIR)/$$artifact_dir/oracledb_exporter"; \
+	tar -C "$(OUTDIR)" -czf "$(OUTDIR)/$$artifact_dir-glibc-$(GLIBC_VERSION).tar.gz" "$$artifact_dir"
+
 docker-platform:
 	@echo "Building Docker image for $(PLATFORM)..."
 	docker build --no-cache --target=$(DOCKER_TARGET) \
 		--platform linux/$(PLATFORM) \
 		--progress=plain $(BUILD_ARGS) \
-		-t "$(IMAGE_ID)-$(PLATFORM)" \
+		-t "$(PLATFORM_IMAGE)" \
 		--build-arg BASE_IMAGE=$(ORACLE_LINUX_BASE_IMAGE) \
 		--build-arg GOARCH=$(PLATFORM) \
 		--build-arg CGO_ENABLED=$(CGO_ENABLED) \
