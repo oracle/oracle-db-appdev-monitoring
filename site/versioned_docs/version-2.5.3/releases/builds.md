@@ -23,7 +23,7 @@ Download pre-built binaries from the metrics exporter [GitHub Releases page](htt
 ### Container images
 
 ```bash
-docker pull container-registry.oracle.com/database/observability-exporter:${VERSION}
+docker pull container-registry.oracle.com/database/observability-exporter:2.5.3
 ```
 
 ### Build the Oracle AI Database Metrics Exporter
@@ -95,7 +95,7 @@ For example, for the darwin-arm64 platform:
 
 ```
 dist/
-├── oracledb_exporter-2.2.1.darwin-arm64
+├── oracledb_exporter-2.40.darwin-arm64
 │   └── oracledb_exporter
-└── oracledb_exporter-2.2.1.darwin-arm64.tar.gz
+└── oracledb_exporter-2.40.darwin-arm64.tar.gz
 ```
