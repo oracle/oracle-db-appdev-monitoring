@@ -16,8 +16,8 @@ ENV CGO_ENABLED=${CGO_ENABLED:-1}
 ARG GO_VERSION=1.27.4
 ENV GO_VERSION=${GO_VERSION}
 
-RUN microdnf update -y && \
-    microdnf install -y wget gzip gcc jq && \
+RUN microdnf upgrade --refresh --best -y && \
+    microdnf install --best -y wget gzip gcc jq && \
     microdnf clean all && \
     go_tarball="go${GO_VERSION}.${GOOS}-${GOARCH}.tar.gz" && \
     wget -q "https://go.dev/dl/${go_tarball}" && \
@@ -50,11 +50,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 ARG GOARCH
 ENV GOARCH=${GOARCH:-amd64}
 
-RUN microdnf update -y && \
-    microdnf install --setopt=install_weak_deps=0 -y oracle-instantclient-release-23ai-el8 && \
-    microdnf install -y oracle-instantclient-basic glibc && \
-    microdnf update -y && \
-    rpm -e --nodeps platform-python-setuptools && \
+RUN microdnf upgrade --refresh --best -y && \
+    microdnf install --best --setopt=install_weak_deps=0 -y oracle-instantclient-release-26ai-el8 && \
+    microdnf install --best -y oracle-instantclient-basic glibc && \
+    microdnf upgrade --best -y && \
+    if rpm -q --quiet platform-python-setuptools; then rpm -e --nodeps platform-python-setuptools; fi && \
     microdnf clean all
 
 ENV LD_LIBRARY_PATH=/usr/lib/oracle/23/client64/lib
@@ -79,7 +79,7 @@ ENTRYPOINT ["/oracledb_exporter"]
 
 FROM ${BASE_IMAGE:-ghcr.io/oracle/oraclelinux:8-slim} AS exporter-goora
 
-RUN microdnf update -y && \
+RUN microdnf upgrade --refresh --best -y && \
     microdnf clean all
 
 COPY --from=build /go/src/oracledb_exporter/oracle-db-appdev-monitoring /oracledb_exporter
