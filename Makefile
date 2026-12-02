@@ -98,13 +98,11 @@ build: docker
 deps:
 	go get
 
-go-test-all: go-test go-test-godror go-test-oracledb
+go-test-all: go-test go-test-oracledb
+
+go-test-godror: go-test
 
 go-test:
-	@echo "Run tests with go-ora"
-	GOOS=$(OS_TYPE) GOARCH=$(ARCH_TYPE) go test --tags goora -coverprofile="test-coverage.out" $$(go list ./... | grep -v /vendor/)
-
-go-test-godror:
 	@echo "Run tests with godror"
 	GOOS=$(OS_TYPE) GOARCH=$(ARCH_TYPE) go test --tags godror -coverprofile="test-coverage.out" $$(go list ./... | grep -v /vendor/)
 
