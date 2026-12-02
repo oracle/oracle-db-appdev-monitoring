@@ -7,7 +7,7 @@ sidebar_position: 2
 
 List of upcoming and historic changes to the exporter.
 
-### 2.5.3, December 1st, 2026
+### 2.5.3, December 2nd, 2026
 
 - Updated container dependencies, including Oracle Instant Client.
 
