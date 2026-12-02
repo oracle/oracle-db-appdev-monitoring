@@ -37,7 +37,7 @@ The macOS release build produces the following per-architecture tags. Check Orac
 For example, pull the published thick image for release 2.5.2 with the following command.
 
 ```bash
-docker pull container-registry.oracle.com/database/observability-exporter:2.5.2
+docker pull container-registry.oracle.com/database/observability-exporter:2.5.3
 ```
 
 ### Build the Oracle AI Database Metrics Exporter

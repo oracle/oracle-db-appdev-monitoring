@@ -14,25 +14,29 @@ In this section you will find information on running the exporter.
 
 ## Database Permissions
 
-For the built-in default metrics, the exporter database database user must have the `SELECT_CATALOG_ROLE` privilege and/or `SELECT` permission on the following objects:
+For the built-in default metrics, the exporter database database user must have the `SELECT_CATALOG_ROLE` privilege and/or the following object permissions:
 
 ```
-dba_tablespace_usage_metrics
-dba_tablespaces
-gv$system_wait_class
-gv$asm_diskgroup_stat
-gv$datafile
-gv$sysstat
-gv$process
-gv$waitclassmetric
-gv$session
-gv$resource_limit
-gv$parameter
-gv$database
-gv$sqlstats
-gv$sysmetric
-v$diag_alert_ext (for alert logs only)
+grant select on sys.dba_tablespace_usage_metrics to exporteruser;
+grant select on sys.dba_tablespaces to exporteruser;
+grant select on sys.dba_temp_free_space to exporteruser;
+grant select on sys.gv_$instance to exporteruser;
+grant select on sys.gv_$system_wait_class to exporteruser;
+grant select on sys.gv_$asm_diskgroup_stat to exporteruser;
+grant select on sys.gv_$datafile to exporteruser;
+grant select on sys.gv_$sysstat to exporteruser;
+grant select on sys.gv_$process to exporteruser;
+grant select on sys.gv_$waitclassmetric to exporteruser;
+grant select on sys.gv_$session to exporteruser;
+grant select on sys.gv_$resource_limit to exporteruser;
+grant select on sys.gv_$parameter to exporteruser;
+grant select on sys.gv_$database to exporteruser;
+grant select on sys.gv_$sqlstats to exporteruser;
+grant select on sys.gv_$con_sysmetric to exporteruser;
+grant select on sys.v_$diag_alert_ext to exporteruser; -- for alert logs only
 ```
+
+Additional permissions may be required for custom metrics, depending on the tables and views used.
 
 ## Docker, Podman, etc
 
@@ -46,7 +50,7 @@ If you need an Oracle AI Database to test the exporter, you can use this command
 docker run --name free23ai \
     -d \
     -p 1521:1521 \
-    -e ORACLE_PASSWORD=Welcome12345 \
+    -e ORACLE_PASSWORD='<your-password>' \
     gvenzl/oracle-free:23.9-slim-faststart
 ```
 
@@ -79,22 +83,36 @@ You need to give the exporter the connection details for the Oracle AI Database 
 
 ### Simple connection
 
-For a simple connection, you will provide the details using these variables:
+Save the following as `config.yaml` in your current directory. The exporter requires this file; the environment variables below supply values referenced by the YAML.
 
-- `DB_USERNAME` is the database username, e.g., `pdbadmin`
-- `DB_PASSWORD` is the password for that user, e.g., `Welcome12345`
-- `DB_CONNECT_STRING` is the connection string, e.g., `free23ai:1521/freepdb`
-- `DB_ROLE` (Optional) can be set to `SYSDBA`, `SYSOPER`, `SYSBACKUP`, `SYSDG`, `SYSKM`, `SYSRAC` or `SYSASM` if you want to connect with one of those roles, however Oracle recommends that you connect with the lowest possible privileges and roles necessary for the exporter to run.
+```yaml
+databases:
+  default:
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    url: ${DB_CONNECT_STRING}
+metrics:
+  default: /default-metrics.toml
+log:
+  destination: /log/alert.log
+```
 
-To run the exporter in a container and expose the port, use a command like this, with the appropriate values for the environment variables:
+- `DB_USERNAME` is the database username, e.g., `pdbadmin`, with the [required permissions](#database-permissions).
+- `DB_PASSWORD` is the password for that user.
+- `DB_CONNECT_STRING` is the connection string, e.g., `<database-ip>:1521/FREEPDB1`. Replace `<database-ip>` with the database container IP obtained above, or another hostname reachable from the exporter container. On a shared user-defined container network, you can use the database container name, e.g., `free23ai:1521/FREEPDB1`.
+- To connect with an administrative role, set `role` in the database YAML configuration. Oracle recommends using the lowest privileges necessary for the exporter to run.
+
+Mount the configuration file and pass its container path with `--config.file`:
 
 ```bash
 docker run -it --rm \
     -e DB_USERNAME=pdbadmin \
-    -e DB_PASSWORD=Welcome12345 \
-    -e DB_CONNECT_STRING=free23ai:1521/freepdb \
+    -e DB_PASSWORD='<your-password>' \
+    -e DB_CONNECT_STRING='<database-ip>:1521/FREEPDB1' \
+    -v "$(pwd)/config.yaml:/exporter/config.yaml:ro" \
     -p 9161:9161 \
-    container-registry.oracle.com/database/observability-exporter:2.2.1
+    container-registry.oracle.com/database/observability-exporter:2.5.3 \
+    --config.file=/exporter/config.yaml
 ```
 
 ## Standalone Binary
@@ -105,52 +123,26 @@ In order to run, you'll need the [Oracle Instant Client Basic](http://www.oracle
 
 > NOTE: If you are running the Standalone binary on a Mac ARM platform you must set the variable `DYLD_LIBRARY_PATH` to the location of where the instant client installed. For example `export DYLD_LIBRARY_PATH=/lib/oracle/instantclient_23_3`.
 
-The following command line arguments (flags) can be passed to the exporter (the --help flag will show the table below).
+The exporter requires a YAML configuration file. Pass it with `--config.file`, or set the `CONFIG_FILE` environment variable.
 
 ```bash
 Usage of oracledb_exporter:
-      --config.file="example-config.yaml"
-                                 File with metrics exporter configuration.  (env: CONFIG_FILE)
-      --web.telemetry-path="/metrics"
-                                 Path under which to expose metrics. (env: TELEMETRY_PATH)
-      --default.metrics="default-metrics.toml"
-                                 File with default metrics in a TOML file. (env: DEFAULT_METRICS)
-      --custom.metrics=""        Comma separated list of file(s) that contain various custom metrics in a TOML format. (env: CUSTOM_METRICS)
-      --query.timeout=5          Query timeout (in seconds). (env: QUERY_TIMEOUT)
-      --database.maxIdleConns=0  Number of maximum idle connections in the connection pool. (env: DATABASE_MAXIDLECONNS)
-      --database.maxOpenConns=10
-                                 Number of maximum open connections in the connection pool. (env: DATABASE_MAXOPENCONNS)
-      --database.poolIncrement=-1
-                                 Connection increment when the connection pool reaches max capacity. (env: DATABASE_POOLINCREMENT)
-      --database.poolMaxConnections=-1
-                                 Maximum number of connections in the connection pool. (env: DATABASE_POOLMAXCONNECTIONS)
-      --database.poolMinConnections=-1
-                                 Minimum number of connections in the connection pool. (env: DATABASE_POOLMINCONNECTIONS)
-      --scrape.interval=0s       Interval between each scrape. Default is to scrape on collect requests.
-      --log.disable=0            Set to 1 to disable alert logs
-      --log.interval=15s         Interval between log updates (e.g. 5s).
-      --log.destination="/log/alert.log"
-                                 File to output the alert log to. (env: LOG_DESTINATION)
-      --web.listen-address=:9161 ...
-                                 Addresses on which to expose metrics and web interface. Repeatable for multiple addresses. Examples: `:9100` or `[::1]:9100` for http, `vsock://:9100` for vsock
-      --web.config.file=""       Path to configuration file that can enable TLS or authentication. See: https://github.com/prometheus/exporter-toolkit/blob/master/docs/web-configuration.md
-      --log.level=info           Only log messages with the given severity or above. One of: [debug, info, warn, error]
-      --log.format=logfmt        Output format of log messages. One of: [logfmt, json]
-      --[no-]version             Show application version.
+  --config.file string
+        File with metrics exporter configuration. (env: CONFIG_FILE)
 ```
 
-You may provide the connection details using these variables:
+You may reference environment variables from the configuration file. For a simple connection, commonly used variables include:
 
 - `DB_USERNAME` is the database username, e.g., `pdbadmin`
-- `DB_PASSWORD` is the password for that user, e.g., `Welcome12345`
+- `DB_PASSWORD` is the password for that user, e.g., `<your-password>`
 - `DB_CONNECT_STRING` is the connection string, e.g., `localhost:1521/freepdb1`
 - `DB_ROLE` (Optional) can be set to `SYSDBA` or `SYSOPER` if you want to connect with one of those roles, however Oracle recommends that you connect with the lowest possible privileges and roles necessary for the exporter to run.
 - `ORACLE_HOME` is the location of the Oracle Instant Client, e.g., `/lib/oracle/21/client64/lib`.
 - `TNS_ADMIN` is the location of your (unzipped) wallet.  The `DIRECTORY` set in the `sqlnet.ora` file must match the path that it will be mounted on inside the container.
 
-The following example puts the logfile in the current location with the filename `alert.log` and loads the default matrics file (`default-metrics,toml`) from the current location.
+All exporter settings other than selecting the configuration file are configured in YAML. The following example puts the logfile in the current location with the filename `alert.log` and loads the default metrics file (`default-metrics.toml`) from the current location.
 
-If you prefer to provide configuration via a [config file](../configuration/config-file.md), you may do so with the `--config.file` argument. The use of a config file over command line arguments is preferred. If a config file is not provided, the "default" database connection is managed by command line arguments.
+HTTP server request timeouts are configured in the exporter config file under `web.readHeaderTimeout`, `web.readTimeout`, and `web.idleTimeout`.
 
 ```yaml
 # Example Oracle AI Database Metrics Exporter Configuration file.
@@ -193,6 +185,8 @@ databases:
     ### set maxIdleConns to zero and configure the pool* settings.
 
     ### Connection pooling settings for the go-sql connection pool
+    ## Maximum lifetime for a pooled connection before it is recycled
+    connMaxLifetime: 30m
     ## Max open connections for this database using go-sql connection pool
     maxOpenConns: 10
     ## Max idle connections for this database using go-sql connection pool
@@ -223,6 +217,10 @@ metrics:
     - custom-metrics-example/custom-metrics.toml
 
 log:
+  # Log level: debug, info, warn, or error
+  level: info
+  # Log output format: logfmt or json
+  format: logfmt
   # Path of log file
   destination: /opt/alert.log
   # Interval of log updates
@@ -242,14 +240,21 @@ log:
 If you would like to set up a test environment with the exporter, you can use the provided "Docker Compose" file in this repository which will start an Oracle AI Database instance, the exporter, Prometheus and Grafana.
 
 ```bash
-cd docker-compose
-docker-compose up -d
+DB_PASSWORD='<choose-a-local-demo-password>' make docker-compose-up
 ```
 
 The containers will take a short time to start.  The first time, the Oracle container might take a few minutes to start while it creates the database instance, but this is a one-time operation, and subequent restarts will be much faster (a few seconds).
+
+> Warning: This stack is intended for local testing only.  Set `DB_PASSWORD` explicitly before startup, and keep the sample database ports bound to `127.0.0.1` rather than exposing them on a shared or public host.
 
 Once the containers are all running, you can access the services using these URLs:
 
 - [Exporter](http://localhost:9161/metrics)
 - [Prometheus](http://localhost:9090) - try a query for "oracle".
-- [Grafana](http://localhost:3000) - username is "admin" and password is "grafana".  An Oracle AI Database dashboard is provisioned and configured to use data from the exporter.
+- [Grafana](http://localhost:3000) - Log in with `admin:admin` and then reset the Grafana Admin password.
+
+When you're done, shut down the docker compose environment. This deletes all containers:
+
+```bash
+make docker-compose-down
+```

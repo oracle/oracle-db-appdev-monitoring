@@ -111,7 +111,7 @@ docker run -it --rm \
     -e DB_CONNECT_STRING='<database-ip>:1521/FREEPDB1' \
     -v "$(pwd)/config.yaml:/exporter/config.yaml:ro" \
     -p 9161:9161 \
-    container-registry.oracle.com/database/observability-exporter:2.5.2 \
+    container-registry.oracle.com/database/observability-exporter:2.5.3 \
     --config.file=/exporter/config.yaml
 ```
 

@@ -54,7 +54,8 @@ const config: Config = {
             // The current docs are work in progress and should not be indexed.
             current: {noIndex: true},
             // Set noIndex: false only on the latest stable release.
-            '2.5.2': {noIndex: false},
+            '2.5.3': {noIndex: false},
+            '2.5.2': {noIndex: true},
             '2.5.1': {noIndex: true},
             '2.5.0': {noIndex: true},
             '2.4.2': {noIndex: true},
@@ -63,7 +64,6 @@ const config: Config = {
             '2.3.1': {noIndex: true},
             '2.3.0': {noIndex: true},
             '2.2.2': {noIndex: true},
-            '2.2.1': {noIndex: true},
           },
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
@@ -95,7 +95,7 @@ const config: Config = {
         },
         {
           type: 'docsVersionDropdown',
-          versions: ['current', '2.5.2', '2.5.1', '2.5.0', '2.4.2', '2.4.1', '2.4.0', '2.3.1', '2.3.0', '2.2.2', '2.2.1', ]
+          versions: ['current', '2.5.3', '2.5.2', '2.5.1', '2.5.0', '2.4.2', '2.4.1', '2.4.0', '2.3.1', '2.3.0', '2.2.2', ]
         },
         {
           href: 'https://github.com/oracle/oracle-db-appdev-monitoring',

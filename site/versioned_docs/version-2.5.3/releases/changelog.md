@@ -7,6 +7,126 @@ sidebar_position: 2
 
 List of upcoming and historic changes to the exporter.
 
+### 2.5.3, December 2nd, 2026
+
+- Updated container dependencies, including Oracle Instant Client.
+
+### 2.5.2, November 16th, 2026
+
+- Add experimental support for Oracle's [go-oracledb](https://github.com/oracle/go-oracledb) driver with the `oracledb` build tag and `exporter-oracledb` container target, without CGO or Oracle Instant Client.
+- Updated third party dependencies
+- Upgraded the Go runtime and Docker build toolchain to 1.27.4.
+- With scheduled scrapes (`metrics.scrapeInterval`), serve the last completed scrape from `/metrics` without waiting for a scrape in progress. Previously, `/metrics` requests blocked until the slowest query of the current scrape finished, which could exceed the Prometheus scrape timeout and leave gaps in every series of the target.
+- Refresh metrics with a custom `scrapeinterval` as soon as the interval has elapsed. Previously, clock jitter between scrapes often delayed the refresh by one scrape, for example to every 70s instead of every 60s with a 10s `metrics.scrapeInterval`.
+
+### 2.5.1, October 12th, 2026
+
+- Drain database work and close SQL connections and godror native pools before configuration-triggered or periodic process restarts.
+- Set `CLIENT_INFO` to `oracledb_exporter` on every new database session for both godror and go-ora, including replacement connections, and fail connection initialization if the marker cannot be set. Configure the label or opt out with `metrics.clientInfo` (defaults: `label: oracledb_exporter`, `enabled: true`).
+- Add descriptive SEO metadata to docs pages and exclude Next and retired docs versions from search indexing.
+- Add the optional `oracledb_exporter_last_metric_scrape_duration_seconds` metric, reporting how long the last scrape of each individual metric took, per database, so slow queries can be identified without enabling debug logging. Disabled by default; enable it with `metrics.perMetricScrapeDuration.enabled`.
+- Update third party dependencies
+- Update the Go runtime and Docker build toolchain to 1.27.2.
+
+### 2.5.0, August 31st, 2026
+
+- Update the Go runtime to 1.26.6.
+- Add an optional OTLP metrics publisher for scheduled scrapes, so the metrics exporter can publish metrics to OTLP backends.
+- Add an OTLP quickstart, architecture overview, deployment guidance, and troubleshooting documentation, and highlight OTLP publishing on the project homepage and README.
+- Restart the exporter process when its configuration file changes, after validating the updated configuration.
+- Avoid restarting for a transient configuration while an in-place configuration-file update is still being written.
+- Treat `ORA-12541: TNS:no listener` as a temporary connection error so unavailable database listeners honor `connectionBackoff`.
+- Add the exporter user's passwd entry to the godror container image, preventing concurrent Oracle Client connection creation from aborting when UID 1000 cannot be resolved.
+- Enable godror's Oracle session pool whenever a `poolIncrement`, `poolMaxConnections`, or `poolMinConnections` setting is configured, and cap warmup at the configured pool maximum.
+
+### 2.4.2, July 13th, 2026
+
+- Alert logging now supports optional INFO and ERROR log categorization using the underlying row `message_type`. To enable this feature, set `log.messageLevelEnabled=true` (Disabled by default).
+- Update third-party dependencies
+- Update the Go runtime to 1.26.5
+
+### 2.4.1, June 11th, 2026
+
+- Avoid installing the weak `platform-python-pip` package in the Docker runtime image when enabling the Oracle Instant Client repository.
+- Update installed Oracle Linux packages after adding Instant Client runtime dependencies in the Docker image.
+- Update the Docker build Go toolchain to 1.26.4.
+- Fix top-level `listenAddress` config so it is honored as the exporter web listen address when `web.listenAddresses` is not configured.
+- Fix go-ora connection warmup so `poolMaxConnections` and `poolMinConnections` are preserved as the SQL connection-pool limits.
+- Fix the Kubernetes sample alert-log path so it writes to a writable `emptyDir` while keeping `readOnlyRootFilesystem` enabled.
+- Return partially acquired warmup connections to the pool when connection pool warmup fails.
+
+### 2.4.0, May 22nd, 2026
+
+- Allow OCI Vault authentication using instance principal, resource principal, or OKE workload identity in addition to the existing OCI config file provider. OCI config file remains the default OCI Vault authentication mechanism.
+- Remove deprecated runtime configuration flags other than `--config.file`; exporter startup now requires a YAML config file, and process log `level` and `format` are configured under the `log` section.
+- Fix scheduled scraping so a database is scraped immediately after startup warmup completes when `metrics.scrapeInterval` is configured.
+- Patched third-party dependencies.
+- Updated to Go 1.26.3
+- Update Docker builds to use the latest Oracle Linux packages.
+
+Thank you to the following users for their suggestions and contributions:
+- [a2k4sharma](https://github.com/a2k4sharma)
+- [gjrlopes](https://github.com/gjrlopes)
+
+### 2.3.1, May 6th, 2026
+
+- Harden vault secret resolution, password-file handling, and metrics row iteration so errors are returned or logged instead of causing panics, exits, or silent scrape success.
+- Harden the sample Kubernetes deployment with restrictive pod and container security contexts, switch it to `IfNotPresent`, and add a sample NetworkPolicy for ingress to port `9161`.
+- Set HTTP server read-header, read, and idle timeouts before handing the listener to the Prometheus exporter toolkit, and expose those timeout defaults through the exporter config file.
+- Pin the demo Docker Compose `prom/prometheus` and `grafana/grafana` images to immutable digests instead of floating tags.
+- Fall back to the default HashiCorp Vault client configuration when `vault.hashicorp.proxySocket` is not configured, preventing a nil-pointer panic while still allowing environment-based Vault configuration.
+- Remove production use of the OCI SDK `example/helpers` package in Vault integrations so OCI Vault and HashiCorp Vault lookup failures return errors instead of terminating the exporter process.
+- Escape the configured metrics path before rendering the landing page link, preventing self-XSS through `web.telemetry-path`.
+- Fix alert log tail reads to scan backward in fixed-size chunks with a maximum line-length cap, avoiding quadratic string rebuilds on large final log lines.
+- Add a per-database `connMaxLifetime` setting with a default of `30m`, so pooled connections are recycled instead of being reused indefinitely. You may set this to 0 to get the prior default behavior.
+- Ignore invalid `RESTART_INTERVAL` and `FREE_INTERVAL` values instead of panicking when creating periodic tickers.
+- Synchronize per-database session and validity state so reconnects, alert-log queries, and metric scrapes no longer race on shared database handles.
+- Fix custom metrics hot reload so invalid or partially written metric files are logged and ignored without crashing the exporter, preserving the last known good metric set.
+- Fix custom metrics reload tracking so multiple `collector.NewExporter` instances in the same Go process each load and reload custom metrics independently.
+- Add the exporter release `version` label to `oracledb_exporter_build_info`, matching the standard Prometheus build info metric shape.
+- Add an initial GitHub Actions workflow to run `make go-test` and `make go-build` on approved pull requests targeting `main` and on pushes to `main`.
+- Add `CODEOWNERS` protection for GitHub workflow files.
+- Ignore non-string values returned from HashiCorp Vault secret payloads instead of panicking, so malformed or structured KV data cannot crash the exporter.
+- Verify downloaded Go toolchain tarballs against the published SHA256 in the Docker build and macOS release script before extracting them.
+- Use a bind variable for the alert-log timestamp query instead of interpolating the last on-disk timestamp into SQL text.
+- Update the default `cache_hit_ratio` metric to query `gv$con_sysmetric`, include the `inst_id` label, and report the supported buffer and cursor cache hit ratio metrics.
+- Update the Go module dependency set, including newer OCI SDK, Prometheus exporter toolkit, YAML, Azure SDK, and `golang.org/x/*` versions.
+
+Thank you to the following users for their suggestions and contributions:
+- [jens-ho](https://github.com/jens-ho)
+- [ptodev](https://github.com/ptodev)
+
+### 2.3.0, April 14th, 2026
+
+- Add per-database scrape duration metrics to complement the existing exporter-wide scrape duration metric.
+- Add per-database scrape error counters while preserving the existing global scrape error counter.
+- Normalize loaded metric identifiers to lowercase so mixed-case custom metric names, descriptions, labels, histogram fields, and `fieldtoappend` values are handled correctly.
+- Alert log records now include their source database name in the exported JSON output.
+- Add the `log.perDatabaseFiles` configuration option to write alert logs to per-database files such as `alert-db2.log`. This is recommended when scraping multiple databases from a single exporter.
+- Document that TLS, basic authentication, and other Prometheus web server security settings should be configured through `web.configFile` using Prometheus Exporter Toolkit configuration.
+- Start the exporter web server before initializing database connections and warming connection pools, so unavailable databases do not block the metrics endpoint from coming up.
+- Improve database `ping` handling so transient connection errors enter backoff and closed connections are rebuilt and warmed before reuse.
+- Fix alert log export when nullable database fields such as `execution_context_id` are returned as `NULL`.
+- Fix metrics caching where metrics scrape failures could improperly invalidate entries in the metrics cache.
+- Fix a metrics file-loading issue an invalid metrics file failed to fall on the packaged default metrics.
+- Fix a username/password encoding bug when using the `go-ora` driver.
+- Use the `godror` database driver by default. Build with `-tags goora` to use the no-CGO `go-ora` driver instead.
+- Update third-party dependencies.
+- Update Go runtime to 1.26.2.
+
+Thank you to the following users for their suggestions and contributions:
+- [@wes-pro](https://github.com/wes-pro)
+- [@MansuyDavid](https://github.com/MansuyDavid)
+- [baranchn](https://github.com/baranchn)
+- [@kirxcore](https://github.com/kirxcore)
+- [finnure](https://github.com/finnure)
+- [@ptodev](https://github.com/ptodev)
+
+### Version 2.2.2, March 2, 2026
+
+- Update third-party dependencies.
+- Update Go runtime to 1.25.7.
+
 ### Version 2.2.1, January 21, 2026
 
 - Metrics with duplicated labels no longer cause a panic. For each metric with a duplicated label, the exporter logs a warning message and skips collecting that metric. On finding warning messages, the user should adjust the exporter configuration to remove any duplicated labels.
