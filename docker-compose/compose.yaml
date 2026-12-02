@@ -24,7 +24,7 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards
 
   free26ai:
-    image: gvenzl/oracle-free:23.26.2-slim-faststart
+    image: gvenzl/oracle-free:23.26.4-slim-faststart
     container_name: free26ai
     ports:
       - 127.0.0.1:1521:1521
@@ -44,7 +44,7 @@ services:
       start_period: 30s
 
   second26ai:
-    image: gvenzl/oracle-free:23.26.3-slim-faststart
+    image: gvenzl/oracle-free:23.26.4-slim-faststart
     container_name: second26ai
     ports:
       - 127.0.0.1:1522:1521

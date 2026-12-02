@@ -7,7 +7,7 @@ sidebar_position: 2
 
 List of upcoming and historic changes to the exporter.
 
-### Next, TBD
+### 2.5.3, TBD
 
 ### 2.5.2, November 16th, 2026
 
