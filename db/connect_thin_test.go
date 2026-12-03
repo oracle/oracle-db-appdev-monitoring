@@ -12,7 +12,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 func TestThinDriverClientInfoConfiguration(t *testing.T) {

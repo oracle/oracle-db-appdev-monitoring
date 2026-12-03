@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 func TestIsTemporaryConnectionErrorCode(t *testing.T) {

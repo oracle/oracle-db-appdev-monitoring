@@ -118,6 +118,7 @@ docker run -it --rm \
 To run the thin exporter in a container, use the [thin image tag](../releases/builds.md#container-images) for your release and architecture with the same `--config.file` option.
 
 ## Standalone Binary
+### From releases
 
 See [Builds](../releases/builds.md#pre-built-binaries) to select an archive for your platform. Archives with `-thin` in the name use [go-oracledb](../configuration/go-oracledb.md) and run without Oracle Instant Client.
 
@@ -236,6 +237,21 @@ log:
 #  systemdSocket: true|false
 #  configFile: /path/to/webconfigfile
 ```
+
+### Go install
+If one already has golang installed with paths configured one can also use the install command within to install this application. For this one can use the following command for the latest version or with a statically tagged git release starting with `v`.
+
+```sh
+go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@latest
+
+# Example installing a different semantically tagged release
+go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@v3.0.0
+```
+
+This will install the binary with the name `oracle-db-appdev-monitoring`.
+
+> Note: Due to this being added in merge [#481](https://github.com/oracle/oracle-db-appdev-monitoring/pull/481) any version before that merge will need to be specified without the `v` (like with `2.5.0`) and result in the application showing a [psudo-version number](https://go.dev/doc/modules/version-numbers#pseudo-version-number) which will look like `v0.0.0-20260831155240-5f0e63dbc954` for the `2.5.0` version.
+
 
 ### Docker Compose
 

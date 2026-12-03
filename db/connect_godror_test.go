@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/godror/godror"
-	"github.com/oracle/oracle-db-appdev-monitoring/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 func requireConnectionParams(t *testing.T, dbconfig config.DatabaseConfig, username, password string, clientInfo config.ClientInfoConfig) godror.ConnectionParams {
