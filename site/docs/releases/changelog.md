@@ -9,13 +9,14 @@ List of upcoming and historic changes to the exporter.
 
 ### Next, TBD
 
-- Support for [go-ora](../advanced/go-ora.md) is deprecated and will be removed in a later release. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
+- Support versioned `go install` using the `/v3` Go module path.
+- Remove the go-ora driver and its `goora` build tag. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
 - The macOS release build script builds godror and go-oracledb together for each selected build mode. Thin archives add `-thin` before the version, and thin image tags use `<version>-thin-<arch>`. See [Builds](./builds.md).
 - Add [OCI Autonomous Database discovery](../configuration/dynamic/oci-adb.md) through `databasesFrom.oci`, with compartment, lifecycle-state, and freeform-tag filters, secure TLS/mTLS connection profiles, and OCI Vault credentials. Static database configuration takes precedence over discovered targets with the same name.
 - Rewrite [alert log collection](../configuration/alert-logs.md) with persistent timestamp checkpoints per database and stream, bounded reads, retry backoff, and file, stdout, or OTLP/gRPC output. Checkpoints replace progress tracking from the output file and require writable storage at `log.stateDirectory`; without a checkpoint, collection replays all retained history unless `log.initialLookback` is set.
 - Add [custom SQL log streams](../configuration/query-logs.md) defined in YAML or TOML through `logStreams.default` and `logStreams.custom`, with automatic definition reloads and independent collection schedules. Add per-database and per-stream metrics for delivered records, errors, and checkpoint progress.
 - Fingerprint the custom metrics definitions that were loaded so a file replaced during reload is picked up on the next scrape.
-- Remove the ODPI-C checkout delay from connection pool warmup for go-ora and go-oracledb.
+- Remove the ODPI-C checkout delay from connection pool warmup for go-oracledb.
 - Cancel active metric queries during exporter shutdown and controlled restarts while preserving per-query timeouts.
 - Reload OCI Vault credentials when rebuilding database connections after authentication failures, honoring `metrics.connectionBackoff`.
 - Honor caller deadlines while waiting for OCI instance-principal initialization during database discovery, managed wallet preparation, and Vault secret lookups.

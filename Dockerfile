@@ -77,7 +77,8 @@ USER 1000
 
 ENTRYPOINT ["/oracledb_exporter"]
 
-FROM ${BASE_IMAGE:-ghcr.io/oracle/oraclelinux:8-slim} AS exporter-goora
+# Build the thin exporter with TAGS=oracledb and CGO_ENABLED=0.
+FROM ${BASE_IMAGE:-ghcr.io/oracle/oraclelinux:8-slim} AS exporter-oracledb
 
 RUN microdnf upgrade --refresh --best -y && \
     microdnf clean all
@@ -94,6 +95,3 @@ EXPOSE 9161
 USER 1000
 
 ENTRYPOINT ["/oracledb_exporter"]
-
-# Shares the no-Instant-Client runtime with go-ora. Build with TAGS=oracledb and CGO_ENABLED=0.
-FROM exporter-goora AS exporter-oracledb

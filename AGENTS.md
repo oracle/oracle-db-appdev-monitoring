@@ -1,5 +1,5 @@
 ## Build and test
-- plain `go build` uses the godror driver; use `-tags goora` for the go-ora (no-CGO) driver
+- plain `go build` uses the godror driver; use `CGO_ENABLED=0 go build -tags oracledb` for the go-oracledb thin driver
 
 ## Documentation
 - docs live in the site/ directory
