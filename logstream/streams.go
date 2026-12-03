@@ -11,11 +11,11 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/config"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/db"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/otlp"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/querylog"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/restart"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/db"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/otlp"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/querylog"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/restart"
 )
 
 // Start runs configured log streams and reloads their definition files until

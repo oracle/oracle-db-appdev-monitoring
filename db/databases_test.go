@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 func TestNewDatabasesRetainsClientInfoForReconnect(t *testing.T) {

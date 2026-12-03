@@ -242,10 +242,10 @@ log:
 If one already has golang installed with paths configured one can also use the install command within to install this application. For this one can use the following command for the latest version or with a statically tagged git release starting with `v`.
 
 ```sh
-go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v2@latest
+go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@latest
 
 # Example installing a different semantically tagged release
-go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v2@v2.5.4
+go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@v3.0.0
 ```
 
 This will install the binary with the name `oracle-db-appdev-monitoring`.

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/oci"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/oci"
 )
 
 func TestConnectConfigGetConnMaxLifetime(t *testing.T) {

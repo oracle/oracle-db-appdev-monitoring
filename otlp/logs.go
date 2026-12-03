@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/config"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/querylog"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/querylog"
 	collectorlogspb "go.opentelemetry.io/proto/otlp/collector/logs/v1"
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	logspb "go.opentelemetry.io/proto/otlp/logs/v1"

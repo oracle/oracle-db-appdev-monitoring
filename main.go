@@ -32,13 +32,13 @@ import (
 	// Required for debugging
 	// _ "net/http/pprof"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/collector"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/config"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/db"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/logstream"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/oci"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/otlp"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/restart"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/collector"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/db"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/logstream"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/oci"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/otlp"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/restart"
 )
 
 const fallbackVersion = "0.0.0.dev"

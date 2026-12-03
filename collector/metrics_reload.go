@@ -3,7 +3,7 @@
 
 package collector
 
-import "github.com/oracle/oracle-db-appdev-monitoring/v2/config"
+import "github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 
 func (e *Exporter) reloadMetrics() bool {
 	metricsToScrape, hashes, err := config.LoadMetricsWithFingerprints(e.logger, e.MetricsConfiguration)

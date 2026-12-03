@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/config"
-	"github.com/oracle/oracle-db-appdev-monitoring/v2/db"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/db"
 )
 
 type rowConnector struct {
