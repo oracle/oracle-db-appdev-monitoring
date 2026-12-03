@@ -10,9 +10,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/azvault"
-	"github.com/oracle/oracle-db-appdev-monitoring/hashivault"
-	"github.com/oracle/oracle-db-appdev-monitoring/ocivault"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/azvault"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/hashivault"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/ocivault"
 )
 
 var (

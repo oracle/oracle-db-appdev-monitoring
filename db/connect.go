@@ -8,7 +8,7 @@ import (
 	"database/sql"
 	"log/slog"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 // connectContext owns credential resolution and the lazy SQL handle. Each build

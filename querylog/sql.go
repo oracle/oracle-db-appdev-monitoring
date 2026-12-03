@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/db"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/db"
 )
 
 // BoundaryFormat matches TO_TIMESTAMP_TZ(:1, BoundaryMask). Explicit timezone and

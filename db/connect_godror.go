@@ -14,7 +14,7 @@ import (
 
 	"github.com/godror/godror"
 	"github.com/godror/godror/dsn"
-	"github.com/oracle/oracle-db-appdev-monitoring/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 const driverName = "godror"

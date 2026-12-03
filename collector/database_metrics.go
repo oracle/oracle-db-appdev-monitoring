@@ -4,7 +4,7 @@
 package collector
 
 import (
-	"github.com/oracle/oracle-db-appdev-monitoring/db"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/db"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

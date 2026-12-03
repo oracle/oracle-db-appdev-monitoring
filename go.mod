@@ -1,4 +1,4 @@
-module github.com/oracle/oracle-db-appdev-monitoring
+module github.com/oracle/oracle-db-appdev-monitoring/v3
 
 go 1.27.4
 

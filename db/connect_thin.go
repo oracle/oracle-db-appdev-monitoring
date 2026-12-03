@@ -11,7 +11,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/oracle/oracle-db-appdev-monitoring/config"
+	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
 const warmupConnectionPause = 0
