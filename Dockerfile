@@ -1,4 +1,7 @@
 ARG BASE_IMAGE
+ARG RUNTIME_BASE_IMAGE=ghcr.io/oracle/oraclelinux:9-slim
+
+# Keep the Linux release binaries on the OL8 glibc baseline.
 FROM ${BASE_IMAGE:-ghcr.io/oracle/oraclelinux:8-slim} AS build
 
 ARG GOOS
@@ -39,7 +42,7 @@ ENV VERSION=${VERSION:-2.5.2}
 
 RUN CGO_ENABLED=${CGO_ENABLED} GOOS=${GOOS} GOARCH=${GOARCH} go build --tags=${TAGS} -v -ldflags "-X main.Version=${VERSION} -s -w"
 
-FROM ${BASE_IMAGE:-ghcr.io/oracle/oraclelinux:8-slim} AS exporter-godror
+FROM ${RUNTIME_BASE_IMAGE} AS exporter-godror
 LABEL org.opencontainers.image.authors="Oracle America, Inc."
 LABEL org.opencontainers.image.description="Oracle AI Database Observability Exporter"
 
@@ -51,10 +54,9 @@ ARG GOARCH
 ENV GOARCH=${GOARCH:-amd64}
 
 RUN microdnf upgrade --refresh --best -y && \
-    microdnf install --best --setopt=install_weak_deps=0 -y oracle-instantclient-release-26ai-el8 && \
+    microdnf install --best --setopt=install_weak_deps=0 -y oracle-instantclient-release-26ai-el9 && \
     microdnf install --best -y oracle-instantclient-basic glibc && \
     microdnf upgrade --best -y && \
-    if rpm -q --quiet platform-python-setuptools; then rpm -e --nodeps platform-python-setuptools; fi && \
     microdnf clean all
 
 ENV LD_LIBRARY_PATH=/usr/lib/oracle/23/client64/lib
@@ -78,7 +80,7 @@ USER 1000
 ENTRYPOINT ["/oracledb_exporter"]
 
 # Build the thin exporter with TAGS=oracledb and CGO_ENABLED=0.
-FROM ${BASE_IMAGE:-ghcr.io/oracle/oraclelinux:8-slim} AS exporter-oracledb
+FROM ${RUNTIME_BASE_IMAGE} AS exporter-oracledb
 
 RUN microdnf upgrade --refresh --best -y && \
     microdnf clean all
