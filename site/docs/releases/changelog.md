@@ -11,6 +11,7 @@ List of upcoming and historic changes to the exporter.
 
 - Support versioned `go install` using the `/v3` Go module path.
 - Remove the go-ora driver and its `goora` build tag. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
+- Run both container variants on Oracle Linux 9 Slim. The Oracle Linux 8 build stage preserves the glibc 2.28 baseline for standalone Linux archives.
 - The macOS release build script builds godror and go-oracledb together for each selected build mode. Thin archives add `-thin` before the version, and thin image tags use `<version>-thin-<arch>`. See [Builds](./builds.md).
 - Add [OCI Autonomous Database discovery](../configuration/dynamic/oci-adb.md) through `databasesFrom.oci`, with compartment, lifecycle-state, and freeform-tag filters, secure TLS/mTLS connection profiles, and OCI Vault credentials. Static database configuration takes precedence over discovered targets with the same name.
 - Rewrite [alert log collection](../configuration/alert-logs.md) with persistent timestamp checkpoints per database and stream, bounded reads, retry backoff, and file, stdout, or OTLP/gRPC output. Checkpoints replace progress tracking from the output file and require writable storage at `log.stateDirectory`; without a checkpoint, collection replays all retained history unless `log.initialLookback` is set.

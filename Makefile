@@ -25,6 +25,7 @@ PLATFORM_IMAGE  = $(IMAGE_ID)$(DRIVER_SUFFIX)-$(PLATFORM)
 GLIBC_VERSION   = 2.28
 
 ORACLE_LINUX_BASE_IMAGE ?= ghcr.io/oracle/oraclelinux:8-slim
+ORACLE_LINUX_RUNTIME_BASE_IMAGE ?= ghcr.io/oracle/oraclelinux:9-slim
 
 ifeq ($(GOOS), windows)
 EXT?=.exe
@@ -152,6 +153,7 @@ docker-platform:
 		--progress=plain $(BUILD_ARGS) \
 		-t "$(PLATFORM_IMAGE)" \
 		--build-arg BASE_IMAGE=$(ORACLE_LINUX_BASE_IMAGE) \
+		--build-arg RUNTIME_BASE_IMAGE=$(ORACLE_LINUX_RUNTIME_BASE_IMAGE) \
 		--build-arg GOARCH=$(PLATFORM) \
 		--build-arg CGO_ENABLED=$(CGO_ENABLED) \
 		--build-arg TAGS=$(TAGS) .
@@ -163,8 +165,12 @@ push-oraclelinux-image:
 podman-build:
 	podman manifest rm $(IMAGE_ID) || true
 	podman manifest create $(IMAGE_ID)
-	podman build --platform linux/amd64 --manifest $(IMAGE_ID) --build-arg BASE_IMAGE=$(ORACLE_LINUX_BASE_IMAGE) --build-arg GOARCH=amd64 --build-arg GOOS=linux --build-arg VERSION=$(VERSION) .
-	podman build --platform linux/arm64 --manifest $(IMAGE_ID) --build-arg BASE_IMAGE=$(ORACLE_LINUX_BASE_IMAGE) --build-arg GOARCH=arm64 --build-arg GOOS=linux --build-arg VERSION=$(VERSION) .
+	podman build --platform linux/amd64 --manifest $(IMAGE_ID) --target $(DOCKER_TARGET) $(BUILD_ARGS) \
+		--build-arg BASE_IMAGE=$(ORACLE_LINUX_BASE_IMAGE) --build-arg RUNTIME_BASE_IMAGE=$(ORACLE_LINUX_RUNTIME_BASE_IMAGE) \
+		--build-arg GOARCH=amd64 --build-arg GOOS=linux --build-arg CGO_ENABLED=$(CGO_ENABLED) --build-arg TAGS=$(TAGS) .
+	podman build --platform linux/arm64 --manifest $(IMAGE_ID) --target $(DOCKER_TARGET) $(BUILD_ARGS) \
+		--build-arg BASE_IMAGE=$(ORACLE_LINUX_BASE_IMAGE) --build-arg RUNTIME_BASE_IMAGE=$(ORACLE_LINUX_RUNTIME_BASE_IMAGE) \
+		--build-arg GOARCH=arm64 --build-arg GOOS=linux --build-arg CGO_ENABLED=$(CGO_ENABLED) --build-arg TAGS=$(TAGS) .
 
 podman-push:
 	podman manifest push $(IMAGE_ID)
