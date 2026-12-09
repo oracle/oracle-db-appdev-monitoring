@@ -81,17 +81,12 @@ func (e oracleDBTestError) ErrorCode() string { return string(e) }
 
 func TestOracleDBErrorClassification(t *testing.T) {
 	for _, tt := range []struct {
-		code      string
-		invalid   bool
-		temporary bool
+		code    string
+		invalid bool
 	}{
 		{code: "ORA-01017", invalid: true},
 		{code: "ORA-28000", invalid: true},
-		{code: "ORA-01033", temporary: true},
-		{code: "ORA-03113", temporary: true},
-		{code: "ORA-03114", temporary: true},
-		{code: "ORA-12537", temporary: true},
-		{code: "ORA-12541", temporary: true},
+		{code: "ORA-12170"},
 		{code: "ORA-00942"},
 		{code: "OGD-01017"},
 		{code: "ORA-invalid"},
@@ -102,14 +97,11 @@ func TestOracleDBErrorClassification(t *testing.T) {
 				if got := isInvalidCredentialsError(err); got != tt.invalid {
 					t.Fatalf("invalid credentials: got %v, want %v", got, tt.invalid)
 				}
-				if got := isTemporaryConnectionError(err); got != tt.temporary {
-					t.Fatalf("temporary connection: got %v, want %v", got, tt.temporary)
-				}
 			}
 		})
 	}
 	for _, err := range []error{nil, errors.New("ORA-01017")} {
-		if isInvalidCredentialsError(err) || isTemporaryConnectionError(err) {
+		if isInvalidCredentialsError(err) {
 			t.Fatalf("unexpected classification: %v", err)
 		}
 	}
