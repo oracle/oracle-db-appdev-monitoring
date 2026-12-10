@@ -16,7 +16,7 @@ ENV TAGS=${TAGS:-godror}
 ARG CGO_ENABLED
 ENV CGO_ENABLED=${CGO_ENABLED:-1}
 
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 ENV GO_VERSION=${GO_VERSION}
 
 RUN microdnf upgrade --refresh --best -y && \
