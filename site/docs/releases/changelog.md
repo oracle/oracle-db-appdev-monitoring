@@ -9,6 +9,7 @@ List of upcoming and historic changes to the exporter.
 
 ### Next, TBD
 
+- Use `metrics.connectionBackoff` for every failed database health check or reconnect.
 - Support versioned `go install` using the `/v3` Go module path.
 - Remove the go-ora driver and its `goora` build tag. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
 - Run both container variants on Oracle Linux 9 Slim. The Oracle Linux 8 build stage preserves the glibc 2.28 baseline for standalone Linux archives.

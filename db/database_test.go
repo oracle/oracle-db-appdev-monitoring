@@ -8,11 +8,11 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -20,29 +20,6 @@ import (
 
 	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
-
-func TestIsTemporaryConnectionErrorCode(t *testing.T) {
-	tests := []struct {
-		name string
-		code int
-		want bool
-	}{
-		{name: "database starting", code: ora01033code, want: true},
-		{name: "end of file on communication channel", code: ora03113code, want: true},
-		{name: "not connected to Oracle", code: ora03114code, want: true},
-		{name: "connection closed", code: ora12537code, want: true},
-		{name: "no listener", code: ora12541code, want: true},
-		{name: "invalid credentials", code: ora01017code, want: false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := isTemporaryConnectionErrorCode(tt.code); got != tt.want {
-				t.Errorf("isTemporaryConnectionErrorCode(%d) = %t, want %t", tt.code, got, tt.want)
-			}
-		})
-	}
-}
 
 type testQueryDriver struct{}
 
@@ -391,8 +368,84 @@ func TestRetireCredentialsClosesFailedPoolAndRetainsReplacement(t *testing.T) {
 func TestReconnectHonorsBackoffWithoutResolvingCredentials(t *testing.T) {
 	d := &Database{}
 	d.invalidate(time.Minute)
-	if err := d.reconnect(testLogger(), time.Minute, nil); err == nil || !strings.Contains(err.Error(), "reconnect delayed") {
+	if err := d.Ping(testLogger(), time.Minute); !errors.Is(err, ErrConnectionNotReady) {
 		t.Fatalf("expected backoff before connection attempt, got %v", err)
+	}
+}
+
+type testPingConnector struct {
+	testQueryConnector
+	ping func(context.Context) error
+}
+
+func (c testPingConnector) Connect(context.Context) (driver.Conn, error) {
+	return testPingConn{ping: c.ping}, nil
+}
+
+type testPingConn struct {
+	testQueryConn
+	ping func(context.Context) error
+}
+
+func (c testPingConn) Ping(ctx context.Context) error { return c.ping(ctx) }
+
+func TestPingBackoffRenewsAfterFailedRetryAndClearsOnSuccess(t *testing.T) {
+	const backoff = time.Minute
+	pingErr := fmt.Errorf("connect: %w", context.DeadlineExceeded)
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var attempts atomic.Int32
+	session := sql.OpenDB(testPingConnector{ping: func(ctx context.Context) error {
+		switch attempts.Add(1) {
+		case 1:
+			return pingErr
+		case 2:
+			close(started)
+			select {
+			case <-release:
+			case <-ctx.Done():
+			}
+			return pingErr
+		default:
+			return nil
+		}
+	}})
+	t.Cleanup(func() { _ = session.Close() })
+	d := &Database{Session: session, up: 1}
+	logger := testLogger()
+	if err := d.Ping(logger, backoff); !errors.Is(err, pingErr) || d.Up() != 0 || d.IsValid() == nil {
+		t.Fatalf("initial failure did not enter backoff: %v", err)
+	}
+	if err := d.Ping(logger, backoff); !errors.Is(err, ErrConnectionNotReady) {
+		t.Fatalf("ping during backoff: %v", err)
+	}
+
+	d.invalidate(-time.Second)
+	retry := make(chan error, 1)
+	go func() { retry <- d.Ping(logger, backoff) }()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("retry did not start after backoff expired")
+	}
+	err := d.Ping(logger, backoff)
+	close(release)
+	if !errors.Is(err, ErrConnectionNotReady) {
+		t.Fatalf("concurrent ping started during retry: %v", err)
+	}
+	if err := <-retry; !errors.Is(err, pingErr) || d.IsValid() == nil {
+		t.Fatalf("failed retry did not renew backoff: %v", err)
+	}
+	if err := d.Ping(logger, backoff); !errors.Is(err, ErrConnectionNotReady) {
+		t.Fatalf("ping during renewed backoff: %v", err)
+	}
+
+	d.invalidate(-time.Second)
+	if err := d.Ping(logger, backoff); err != nil || d.Up() != 1 || d.invalidUntil != nil {
+		t.Fatalf("successful retry did not clear backoff: %v", err)
+	}
+	if got := attempts.Load(); got != 3 {
+		t.Fatalf("ping attempts = %d, want 3", got)
 	}
 }
 
@@ -409,7 +462,10 @@ func TestEnsureSessionReusesConcurrentReplacement(t *testing.T) {
 	}
 	d.Session = openTestQueryDB(t)
 	// The second caller saw a missing handle before the first installed it.
-	if err := d.reconnect(testLogger(), time.Minute, nil); err != nil {
+	d.reconnectAttemptMU.Lock()
+	err = d.reconnectLocked(t.Context(), testLogger(), time.Minute, nil)
+	d.reconnectAttemptMU.Unlock()
+	if err != nil {
 		t.Fatalf("replacing an already recovered pool retried credential lookup: %v", err)
 	}
 	_, release, err := d.ConnectionContext(t.Context())

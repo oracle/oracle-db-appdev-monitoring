@@ -188,12 +188,6 @@ func (d *Database) warmupSession(ctx context.Context, logger *slog.Logger, sessi
 	return ctx.Err()
 }
 
-func (d *Database) reconnect(logger *slog.Logger, backoff time.Duration, failedSession *sql.DB) error {
-	d.reconnectAttemptMU.Lock()
-	defer d.reconnectAttemptMU.Unlock()
-	return d.reconnectLocked(d.operationContext(), logger, backoff, failedSession)
-}
-
 func (d *Database) reconnectLocked(ctx context.Context, logger *slog.Logger, backoff time.Duration, failedSession *sql.DB) error {
 	if d.closed {
 		return errDatabaseClosed
@@ -244,44 +238,46 @@ func (d *Database) reconnectLocked(ctx context.Context, logger *slog.Logger, bac
 	return nil
 }
 
-// Ping the database. If the database is disconnected, try to reconnect.
-// If the database type is unknown, try to reload it.
+// Ping checks the database and rebuilds an absent or closed session.
+// Failed checks delay the next attempt for this database.
 func (d *Database) Ping(logger *slog.Logger, backoff time.Duration) error {
-	ctx, cancel := context.WithTimeout(d.operationContext(), 5*time.Second)
+	if !d.reconnectAttemptMU.TryLock() {
+		return ErrConnectionNotReady
+	}
+	defer d.reconnectAttemptMU.Unlock()
+	if d.closed {
+		return errDatabaseClosed
+	}
+	if retryAfter := d.IsValid(); retryAfter != nil {
+		return fmt.Errorf("database reconnect delayed for %s: %w", retryAfter.Round(time.Millisecond), ErrConnectionNotReady)
+	}
+
+	lifecycle := d.operationContext()
+	ctx, cancel := context.WithTimeout(lifecycle, 5*time.Second)
 	defer cancel()
 
 	session, err := d.pingSession(ctx)
-	if errors.Is(err, errDatabaseClosed) {
+	if lifecycle.Err() != nil {
+		return lifecycle.Err()
+	}
+	if errors.Is(err, errDatabaseSessionNotInitialized) || (err != nil && isClosedDatabaseError(err)) {
+		return d.reconnectLocked(lifecycle, logger, backoff, session)
+	}
+	if isInvalidCredentialsError(err) && d.Config.Vault != nil && d.Config.Vault.OCI != nil {
+		// Rebuild with current Vault credentials on the next attempt after backoff.
+		d.retireCredentials(session, backoff)
 		return err
 	}
-	if errors.Is(err, errDatabaseSessionNotInitialized) {
-		return d.reconnect(logger, backoff, session)
-	}
-	if err != nil {
-		if isInvalidCredentialsError(err) && d.Config.Vault != nil && d.Config.Vault.OCI != nil {
-			// Retire the connector holding old credentials. The next attempt, after
-			// backoff, fetches the current Vault version while rebuilding the SQL handle.
-			d.retireCredentials(session, backoff)
-			return err
-		}
-		d.setUp(0)
-		if isInvalidCredentialsError(err) || isTemporaryConnectionError(err) {
-			d.invalidate(backoff)
-			return err
-		}
-		// If database is closed, rebuild the handle and rerun init/warmup.
-		if isClosedDatabaseError(err) {
-			return d.reconnect(logger, backoff, session)
-		}
-		return err
-	}
-	// A concurrent authentication failure may already have retired this pool.
+
 	d.reconnectMU.Lock()
-	if !d.closed && d.Session == session {
-		d.up = 1
-		d.clearInvalidLocked()
+	defer d.reconnectMU.Unlock()
+	if err != nil {
+		d.up = 0
+		d.invalidateLocked(backoff)
+		return err
 	}
-	d.reconnectMU.Unlock()
+	d.up = 1
+	d.clearInvalidLocked()
 	return nil
 }
 

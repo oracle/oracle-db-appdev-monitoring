@@ -34,28 +34,10 @@ func connectContext(ctx context.Context, logger *slog.Logger, dbname string, dbc
 
 const (
 	ora01017code = 1017
-	ora01033code = 1033
 	ora28000code = 28000
-	ora03113code = 3113
-	ora03114code = 3114
-	ora12537code = 12537
-	ora12541code = 12541
 )
-
-func isTemporaryConnectionErrorCode(code int) bool {
-	switch code {
-	case ora01033code, ora03113code, ora03114code, ora12537code, ora12541code:
-		return true
-	default:
-		return false
-	}
-}
 
 func isInvalidCredentialsError(err error) bool {
 	code := oracleErrorCode(err)
 	return code == ora01017code || code == ora28000code
-}
-
-func isTemporaryConnectionError(err error) bool {
-	return isTemporaryConnectionErrorCode(oracleErrorCode(err))
 }
