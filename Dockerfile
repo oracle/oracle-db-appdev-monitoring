@@ -13,7 +13,7 @@ ENV TAGS=${TAGS:-godror}
 ARG CGO_ENABLED
 ENV CGO_ENABLED=${CGO_ENABLED:-1}
 
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 ENV GO_VERSION=${GO_VERSION}
 
 RUN microdnf upgrade --refresh --best -y && \
@@ -35,7 +35,7 @@ COPY . .
 RUN go mod download
 
 ARG VERSION
-ENV VERSION=${VERSION:-2.5.3}
+ENV VERSION=${VERSION:-2.5.4}
 
 RUN CGO_ENABLED=${CGO_ENABLED} GOOS=${GOOS} GOARCH=${GOARCH} go build --tags=${TAGS} -v -ldflags "-X main.Version=${VERSION} -s -w"
 
@@ -44,7 +44,7 @@ LABEL org.opencontainers.image.authors="Oracle America, Inc."
 LABEL org.opencontainers.image.description="Oracle AI Database Observability Exporter"
 
 ARG VERSION
-ENV VERSION=${VERSION:-2.5.3}
+ENV VERSION=${VERSION:-2.5.4}
 ENV DEBIAN_FRONTEND=noninteractive
 
 ARG GOARCH
