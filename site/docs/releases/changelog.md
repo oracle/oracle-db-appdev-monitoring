@@ -9,6 +9,7 @@ List of upcoming and historic changes to the exporter.
 
 ### Next, TBD
 
+- Update Go and the Docker build toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0 for security fixes.
 - Use `metrics.connectionBackoff` for every failed database health check or reconnect.
 - Support versioned `go install` using the `/v3` Go module path.
 - Remove the go-ora driver and its `goora` build tag. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
@@ -25,6 +26,11 @@ List of upcoming and historic changes to the exporter.
 - Alert log output now contains the query columns directly, preserving original timestamps and message text.
 - Report invalid custom metric descriptors and label values as scrape errors while continuing to export valid series.
 - Reject negative metric scrape intervals even when OTLP publishing is disabled.
+
+### 2.5.4, TBD
+
+- Updated Go runtime to 1.27.5.
+- Updated Go dependencies.
 
 ### 2.5.3, December 2nd, 2026
 
