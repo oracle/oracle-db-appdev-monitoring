@@ -9,7 +9,8 @@ List of upcoming and historic changes to the exporter.
 
 ### Next, TBD
 
-- Update Go and the Docker build toolchain to 1.27.5 and `golang.org/x/net` to v0.64.0 for security fixes.
+- Add opt-in [background refresh](../configuration/config-file.md#background-refresh) for metrics with a custom `scrapeinterval` in both scrape modes. Scrapes can serve cached values while refreshes run. Failed refreshes preserve the last successful values and are retried.
+- Update Go and the Docker build toolchain to 1.27.5, `golang.org/x/crypto` to v0.60.0, and `golang.org/x/net` to v0.64.0.
 - Use `metrics.connectionBackoff` for every failed database health check or reconnect.
 - Support versioned `go install` using the `/v3` Go module path.
 - Remove the go-ora driver and its `goora` build tag. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
@@ -27,11 +28,6 @@ List of upcoming and historic changes to the exporter.
 - Report invalid custom metric descriptors and label values as scrape errors while continuing to export valid series.
 - Reject negative metric scrape intervals even when OTLP publishing is disabled.
 
-### 2.5.4, TBD
-
-- Updated Go runtime to 1.27.5.
-- Updated Go dependencies.
-
 ### 2.5.3, December 2nd, 2026
 
 - Updated container dependencies, including Oracle Instant Client.
@@ -43,8 +39,6 @@ List of upcoming and historic changes to the exporter.
 - Upgraded the Go runtime and Docker build toolchain to 1.27.4.
 - With scheduled scrapes (`metrics.scrapeInterval`), serve the last completed scrape from `/metrics` without waiting for a scrape in progress. Previously, `/metrics` requests blocked until the slowest query of the current scrape finished, which could exceed the Prometheus scrape timeout and leave gaps in every series of the target.
 - Refresh metrics with a custom `scrapeinterval` as soon as the interval has elapsed. Previously, clock jitter between scrapes often delayed the refresh by one scrape, for example to every 70s instead of every 60s with a 10s `metrics.scrapeInterval`.
-- Add the optional `metrics.backgroundRefresh.enabled` setting. When enabled, metrics with a custom `scrapeinterval` are refreshed in the background: a scrape returns their cached values instead of waiting for their queries, so slow queries no longer make `/metrics` exceed the Prometheus scrape timeout. Works with both scraping modes. Disabled by default. Requires at least 2 connections per database: a configuration with `maxOpenConns` or `poolMaxConnections` set to `1` is rejected, as a background query could otherwise hold the only connection and block `/metrics`.
-- Record the result of a database ping without waiting for queries that are still running.
 
 ### 2.5.1, October 12th, 2026
 

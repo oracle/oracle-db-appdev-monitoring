@@ -7,7 +7,7 @@ sidebar_position: 3
 
 You can run the exporter in Kubernetes using provided manifests.
 
-To run the exporter in Kubernetes, you must complete the following steps.  All steps must be completed in the same Kunernetes namespace.  The examples below assume you want to use a namespace called `exporter`, you must change the commands if you wish to use a different namespace.
+Create the resources in the same Kubernetes namespace. The examples use `exporter`. If you use a different namespace, update the commands and manifests to match.
 
 ### Create a secret with credentials for connecting to the Oracle AI Database
 
@@ -20,21 +20,19 @@ kubectl create secret generic db-secret \
     -n exporter
 ```
 
-### Create a config map for the exporter configuration file (recommended)
+### Create a ConfigMap for the required exporter configuration file
 
-Create a config map with the exporter configuration file (if you are using one) using this command:
+The sample deployment requires the `metrics-exporter-config` ConfigMap. It reads the `metrics-exporter-config.yaml` key at `/config/metrics-exporter-config.yaml`.
 
 ```bash
 kubectl create cm metrics-exporter-config \
-    --from-file=metrics-exporter-config.yaml
+    --from-file=metrics-exporter-config.yaml \
+    -n exporter
 ```
 
-> NOTE: It is strongly recommended to migrate to the new config file if you are running version 2.0.0 or later.
+### Configure the wallet mount
 
-
-### Create a config map for the wallet (optional)
-
-Create a config map with the wallet (if you are using one) using this command.  Run this command in the `wallet` directory you created earlier.
+The sample deployment mounts the `db-metrics-tns-admin` ConfigMap and uses a TNS alias. For a wallet connection, run this command from the wallet directory.
 
 ```bash
 kubectl create cm db-metrics-tns-admin \
@@ -48,6 +46,8 @@ kubectl create cm db-metrics-tns-admin \
     --from-file=truststore.jks \
     -n exporter
 ```
+
+For a connection without a wallet, remove the `tns-admin` volume and mount and the `TNS_ADMIN` environment entry from the sample manifest. Set `DB_CONNECT_STRING` to a reachable Easy Connect address such as `db.example.com:1521/FREEPDB1`, and omit any wallet-specific `tnsAdmin` setting from the exporter configuration.
 
 ### Create a config map for your metrics definition file (optional)
 

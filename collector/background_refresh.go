@@ -23,7 +23,7 @@ func (e *Exporter) refreshesInBackground(metric *config.Metric) bool {
 
 // startBackgroundRefresh refreshes a metric in the background, unless a refresh of it is already
 // running or background refreshes have been stopped. The refreshed values replace the cached values
-// once the query completes, and are served from then on.
+// once the query succeeds, and are served from then on.
 func (e *Exporter) startBackgroundRefresh(d *db.Database, cache *MetricsCache, generation uint64, metric *config.Metric, tick *time.Time) {
 	ctx, slots, ok := e.beginRefresh(d)
 	if !ok {

@@ -220,13 +220,15 @@ func fqNameOf(desc *prometheus.Desc) string {
 
 // queryGate lets a test hold database queries open, simulating a slow scheduled scrape.
 type queryGate struct {
-	hold        atomic.Bool
-	fail        atomic.Bool
-	queries     atomic.Int64
-	value       atomic.Value
-	started     chan struct{}
-	release     chan struct{}
-	releaseOnce sync.Once
+	hold         atomic.Bool
+	fail         atomic.Bool
+	failAfterRow atomic.Bool
+	empty        atomic.Bool
+	queries      atomic.Int64
+	value        atomic.Value
+	started      chan struct{}
+	release      chan struct{}
+	releaseOnce  sync.Once
 }
 
 func newQueryGate() *queryGate {
@@ -272,13 +274,18 @@ func (c gatedQueryConn) QueryContext(ctx context.Context, _ string, _ []driver.N
 		return nil, errTestQueryFailed
 	}
 	value, _ := c.gate.value.Load().(string)
-	return &valueRows{value: value}, nil
+	rows := &valueRows{value: value, read: c.gate.empty.Load()}
+	if c.gate.failAfterRow.Load() {
+		rows.err = errTestQueryFailed
+	}
+	return rows, nil
 }
 
 // valueRows returns a single row with the given value column.
 type valueRows struct {
 	value string
 	read  bool
+	err   error
 }
 
 func (r *valueRows) Columns() []string { return []string{"value"} }
@@ -287,6 +294,9 @@ func (r *valueRows) Close() error { return nil }
 
 func (r *valueRows) Next(dest []driver.Value) error {
 	if r.read {
+		if r.err != nil {
+			return r.err
+		}
 		return io.EOF
 	}
 	r.read = true

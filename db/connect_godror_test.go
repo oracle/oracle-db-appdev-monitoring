@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/godror/godror"
+	"github.com/godror/godror/dsn"
 	"github.com/oracle/oracle-db-appdev-monitoring/v3/config"
 )
 
@@ -125,6 +126,42 @@ func TestEffectiveSQLPoolLimitsUseSQLSettingsForGodror(t *testing.T) {
 	}
 	if gotMaxIdleConns != maxIdleConns {
 		t.Fatalf("expected maxIdleConns to set max idle connections, got %d", gotMaxIdleConns)
+	}
+}
+
+func TestMaxOpenConnectionsIncludesGodrorPool(t *testing.T) {
+	unlimited, disabledPoolMax, two, eight := 0, -1, 2, 8
+	tests := []struct {
+		name   string
+		config config.ConnectConfig
+		want   int
+	}{
+		{name: "native pool is tighter", config: config.ConnectConfig{
+			MaxOpenConns: &eight, PoolMaxConnections: &two,
+		}, want: two},
+		{name: "SQL pool is tighter", config: config.ConnectConfig{
+			MaxOpenConns: &two, PoolMaxConnections: &eight,
+		}, want: two},
+		{name: "unlimited SQL pool", config: config.ConnectConfig{
+			MaxOpenConns: &unlimited, PoolMaxConnections: &two,
+		}, want: two},
+		{name: "native pool uses its default maximum", config: config.ConnectConfig{
+			MaxOpenConns: &unlimited, PoolIncrement: &unlimited,
+		}, want: dsn.DefaultPoolMaxSessions},
+		{name: "nonpositive native limit uses the driver default", config: config.ConnectConfig{
+			MaxOpenConns: &unlimited, PoolMaxConnections: &disabledPoolMax,
+		}, want: dsn.DefaultPoolMaxSessions},
+		{name: "administrative role bypasses the native pool", config: config.ConnectConfig{
+			Role: "SYSDBA", MaxOpenConns: &eight, PoolMaxConnections: &two,
+		}, want: eight},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := &Database{Config: config.DatabaseConfig{ConnectConfig: tt.config}}
+			if got := d.MaxOpenConnections(); got != tt.want {
+				t.Fatalf("MaxOpenConnections() = %d, want %d", got, tt.want)
+			}
+		})
 	}
 }
 

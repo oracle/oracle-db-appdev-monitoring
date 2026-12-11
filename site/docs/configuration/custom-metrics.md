@@ -13,7 +13,7 @@ To specify custom metrics files, use the `metrics` configuration in the [config 
 metrics:
   ## How often to scrape metrics. If not provided, metrics will be scraped on request.
   # scrapeInterval: 15s
-  ## How long to wait before attempting to reconnect to an invalid database (login or locked user)
+  ## Wait after a failed database health check or reconnect before probing that database again.
   # connectionBackoff: 5m
   ## Path to default metrics file.
   default: default-metrics.toml
@@ -24,7 +24,7 @@ metrics:
 
 ### Metric Hot Reload
 
-The exporter watches for changes in custom metrics. When these files change, the exporter hot reloads the metrics definition, and serves the new metrics on the next scrape.
+The exporter checks custom metrics files at the start of each scrape and reloads changed definitions. Metrics that refresh in the background appear after their first successful refresh under the new definitions.
 
 ### Metric Schema
 
@@ -40,7 +40,7 @@ Metrics files must contain a series of `[[metric]]` definitions, in TOML, or the
 | fieldtoappend    | Field from the request to append to the metric FQN. This field will **not** be included in the metric labels.                                                                                                                                                                       | String                            | No       |                                   |
 | request          | Oracle AI Database query to run for metrics scraping                                                                                                                                                                                                                                   | String                            | Yes      |                                   |
 | ignorezeroresult | Whether or not an error will be printed if the request does not return any results                                                                                                                                                                                                  | Boolean                           | No       | false                             |
-| querytimeout     | Oracle AI Database query timeout duration, e.g., 300ms, 0.5h                                                                                                                                                                                                                           | String duration                   | No       | Value of query.timeout in seconds |
+| querytimeout     | Oracle AI Database query timeout duration, e.g., 300ms, 0.5h                                                                                                                                                                                                                           | String duration                   | No       | The database's `queryTimeout` setting |
 | scrapeinterval   | Custom metric scrape interval. If the metric was already scraped during the specified interval, a cached value is provided. With [background refresh](config-file.md#background-refresh), a due metric is refreshed in the background while its cached value is provided.          | String duration                   | No       |                                   |
 | databases        | Array of databases the metric will be scraped from, using the database name from the exporter config file. If not present, the metric is scraped from all databases. If the databases array is empty (`databases = []`) the metric will not be scraped, effectively being disabled. | Array of Strings                  | No       |                                   |
 

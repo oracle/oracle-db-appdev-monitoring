@@ -19,9 +19,10 @@ The configuration file contains the following options:
 # Example Oracle AI Database Metrics Exporter Configuration file.
 # Environment variables of the form ${VAR_NAME} will be expanded.
 
+# HTTP path for metrics, shared by all databases.
+# metricsPath: /metrics
+
 databases:
-  ## Path on which metrics will be served
-  # metricsPath: /metrics
   ## Database connection information for the "default" database.
   default:
     ## Database username
@@ -37,19 +38,12 @@ databases:
     ## Metrics query timeout for this database, in seconds
     queryTimeout: 5
 
-    ## Rely on Oracle AI Database External Authentication by network or OS
-    # externalAuth: false
     ## Database role
     # role: SYSDBA
     ## Path to Oracle AI Database wallet, if using wallet
     # tnsAdmin: /path/to/database/wallet
 
-    ### Connection settings:
-    ### Either the go-sql or Oracle AI Database connection pool may be used.
-    ### To use the Oracle AI Database connection pool over the go-sql connection pool,
-    ### set maxIdleConns to zero and configure the pool* settings.
-
-    ### Connection pooling settings for the go-sql connection pool
+    ### Go SQL pool settings. See the driver-specific pooling behavior in Exporter Configuration.
     ## Maximum lifetime for a pooled connection before it is recycled
     connMaxLifetime: 30m
     ## Max open connections for this database using go-sql connection pool
@@ -57,12 +51,10 @@ databases:
     ## Max idle connections for this database using go-sql connection pool
     maxIdleConns: 10
 
-    ### Connection pooling settings for the Oracle AI Database connection pool
-    ## Oracle AI Database connection pool increment.
+    ## Optional OCI pool settings for godror. For the thin driver, positive
+    ## poolMaxConnections and poolMinConnections override the Go SQL limits.
     # poolIncrement: 1
-    ## Oracle AI Database Connection pool maximum size
     # poolMaxConnections: 15
-    ## Oracle AI Database Connection pool minimum size
     # poolMinConnections: 15
 
     ## Arbitrary labels to add to each metric scraped from this database
@@ -80,7 +72,7 @@ metrics:
   # databaseLabel: database
   ## How often to scrape metrics. If not provided, metrics will be scraped on request.
   # scrapeInterval: 15s
-  ## How long to wait before attempting to reconnect to an invalid database (login or locked user).
+  ## Wait after a failed database health check or reconnect before probing that database again.
   ## Defaults to 5 minutes.
   # connectionBackoff: 5m
   ## Report how long the last scrape of each individual metric took.
@@ -126,6 +118,16 @@ log:
 ```
 
 From the exporter configuration file, you may optionally load database credentials from [OCI Vault](./oci-vault.md), [Azure Vault](./azure-vault.md), or [HashiCorp Vault](./hashicorp-vault.md).
+
+### Database connection pools
+
+Both drivers use the Go SQL pool. With godror, `maxOpenConns` and `maxIdleConns` set the Go SQL limits. For non-administrative connections, setting any of `poolIncrement`, `poolMaxConnections`, or `poolMinConnections` also enables the Oracle Client (OCI) session pool. Set `maxIdleConns: 0` if you want the Go SQL pool to return connections to the OCI pool after use. The Go SQL open connection limit still applies.
+
+With the [go-oracledb thin driver](./go-oracledb.md), a positive `poolMaxConnections` overrides `maxOpenConns`, and a positive `poolMinConnections` overrides `maxIdleConns`. Both configure the Go SQL pool. The thin driver does not use `poolIncrement`.
+
+### Database connection backoff
+
+`metrics.connectionBackoff` sets how long the exporter waits after a database health check or reconnect fails before trying that database again. The default is `5m`, including after transient failures such as a brief network outage. If the database recovers during the wait, its metrics resume on a successful scrape after the wait expires. Other configured databases continue to be scraped independently.
 
 ### Database session identification
 
@@ -197,15 +199,17 @@ metrics:
     enabled: true
 ```
 
-When such a metric is due, the scrape returns its cached values and starts its query in the background. Once the query completes, the following scrapes return the new values. This works in both scraping modes. Metrics without their own `scrapeinterval` are still queried during the scrape.
+When such a metric is due, the scrape returns its cached values and queues its query in the background. The next scrape after a successful refresh can return the new values. This works in both scraping modes. Metrics without their own `scrapeinterval` are still queried during the scrape.
 
 With background refresh enabled:
 
-- The values of a metric with its own `scrapeinterval` can be up to that interval, plus the duration of its query, old.
-- After the exporter starts, such a metric is reported once its first query completes.
-- A failed refresh is reported in `oracledb_exporter_last_scrape_error` and `oracledb_exporter_scrape_errors_total`, and is retried by the next scrape.
-- Background refreshes use at most all but one of a database's connections, so a scrape can always ping the database and run its other queries. For this reason, each database needs at least 2 connections: the exporter refuses to start, and rejects a changed config file, when `maxOpenConns` or `poolMaxConnections` of a database is `1`.
+- The age of a cached value depends on its `scrapeinterval`, when scrapes run, how long the query waits for a background slot, and how long the query takes. In scheduled mode, refreshed values become visible when a scheduled scrape reads and publishes them.
+- After the exporter starts, such a metric appears after its first successful refresh returns samples.
+- A failed refresh keeps the last successful values. The exporter reports the failure in `oracledb_exporter_last_scrape_error` and `oracledb_exporter_scrape_errors_total` and retries on the next scrape. Cached values can remain stale as long as refreshes keep failing.
+- The exporter limits background refreshes per database to leave one connection available for foreground work under the tighter of its active connection pool limits. For this reason, each database needs at least 2 connections. The exporter refuses to start and rejects a changed config file when `maxOpenConns` or `poolMaxConnections` of a database is `1`.
 - `oracledb_exporter_last_scrape_duration_seconds` and `oracledb_exporter_last_database_scrape_duration_seconds` only measure the scrape itself. Use [`oracledb_exporter_last_metric_scrape_duration_seconds`](../getting-started/default-metrics.md#per-metric-scrape-duration) to see how long background queries take.
+
+Size the effective pool limit for the background concurrency you need and the database's session budget. Two effective connections allow one background refresh per database, and four allow three. When godror uses an OCI pool, the lower active limit controls background concurrency. With the thin driver, a positive `poolMaxConnections` sets the SQL pool limit. Increasing the effective limit can reduce queueing and increase database load. Leave capacity for ordinary scrapes and other workloads.
 
 ### Config file in a container image
 

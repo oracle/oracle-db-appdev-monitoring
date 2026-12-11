@@ -147,6 +147,8 @@ All exporter settings other than selecting the configuration file are configured
 
 HTTP server request timeouts are configured in the exporter config file under `web.readHeaderTimeout`, `web.readTimeout`, and `web.idleTimeout`.
 
+See [Database connection pools](../configuration/config-file.md#database-connection-pools) for how each driver applies pool settings.
+
 ```yaml
 # Example Oracle AI Database Metrics Exporter Configuration file.
 # Environment variables of the form ${VAR_NAME} will be expanded.
@@ -157,9 +159,10 @@ HTTP server request timeouts are configured in the exporter config file under `w
 # Example Oracle AI Database Metrics Exporter Configuration file.
 # Environment variables of the form ${VAR_NAME} will be expanded.
 
+# HTTP path for metrics, shared by all databases.
+# metricsPath: /metrics
+
 databases:
-  ## Path on which metrics will be served
-  # metricsPath: /metrics
   ## Database connection information for the "default" database.
   default:
     ## Database username
@@ -175,19 +178,12 @@ databases:
     ## Metrics query timeout for this database, in seconds
     queryTimeout: 5
 
-    ## Rely on Oracle AI Database External Authentication by network or OS
-    # externalAuth: false
     ## Database role
     # role: SYSDBA
     ## Path to Oracle AI Database wallet, if using wallet
     # tnsAdmin: /path/to/database/wallet
 
-    ### Connection settings:
-    ### Either the go-sql or Oracle AI Database connection pool may be used.
-    ### To use the Oracle AI Database connection pool over the go-sql connection pool,
-    ### set maxIdleConns to zero and configure the pool* settings.
-
-    ### Connection pooling settings for the go-sql connection pool
+    ### Go SQL pool settings. See the driver-specific pooling behavior in Exporter Configuration.
     ## Maximum lifetime for a pooled connection before it is recycled
     connMaxLifetime: 30m
     ## Max open connections for this database using go-sql connection pool
@@ -195,12 +191,10 @@ databases:
     ## Max idle connections for this database using go-sql connection pool
     maxIdleConns: 10
 
-    ### Connection pooling settings for the Oracle AI Database connection pool
-    ## Oracle AI Database connection pool increment.
+    ## Optional OCI pool settings for godror. For the thin driver, positive
+    ## poolMaxConnections and poolMinConnections override the Go SQL limits.
     # poolIncrement: 1
-    ## Oracle AI Database Connection pool maximum size
     # poolMaxConnections: 15
-    ## Oracle AI Database Connection pool minimum size
     # poolMinConnections: 15
 
     ## Arbitrary labels to add to each metric scraped from this database
@@ -239,18 +233,17 @@ log:
 ```
 
 ### Go install
-If one already has golang installed with paths configured one can also use the install command within to install this application. For this one can use the following command for the latest version or with a statically tagged git release starting with `v`.
+
+With Go installed, use the `/v3` module path to install the exporter from source. The godror build requires CGO and uses Oracle Instant Client at runtime.
 
 ```sh
-go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@latest
+CGO_ENABLED=1 go install -tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@latest
 
-# Example installing a different semantically tagged release
-go install --tags godror github.com/oracle/oracle-db-appdev-monitoring/v3@v3.0.0
+# Install the thin build without CGO or Oracle Instant Client.
+CGO_ENABLED=0 go install -tags oracledb github.com/oracle/oracle-db-appdev-monitoring/v3@latest
 ```
 
-This will install the binary with the name `oracle-db-appdev-monitoring`.
-
-> Note: Due to this being added in merge [#481](https://github.com/oracle/oracle-db-appdev-monitoring/pull/481) any version before that merge will need to be specified without the `v` (like with `2.5.0`) and result in the application showing a [psudo-version number](https://go.dev/doc/modules/version-numbers#pseudo-version-number) which will look like `v0.0.0-20260831155240-5f0e63dbc954` for the `2.5.0` version.
+Both commands install a binary named `oracle-db-appdev-monitoring`. To pin a build, replace `@latest` with a published v3 tag or a commit that uses the `/v3` module path. Before the first v3 tag, `@latest` can resolve to a development pseudo-version. Use the [release archives](../releases/builds.md#pre-built-binaries) for earlier releases.
 
 
 ### Docker Compose

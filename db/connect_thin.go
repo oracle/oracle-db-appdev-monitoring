@@ -59,6 +59,11 @@ func effectiveSQLPoolLimits(dbconfig config.DatabaseConfig) (int, int) {
 	return maxOpenConns, maxIdleConns
 }
 
+func effectiveMaxOpenConnections(dbconfig config.DatabaseConfig) int {
+	maxOpenConns, _ := effectiveSQLPoolLimits(dbconfig)
+	return maxOpenConns
+}
+
 func warmupConnectionPoolSize(dbconfig config.DatabaseConfig) int {
 	maxOpenConns, _ := effectiveSQLPoolLimits(dbconfig)
 	return maxOpenConns

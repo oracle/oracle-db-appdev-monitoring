@@ -418,7 +418,7 @@ func (e *Exporter) scrapeAndRecordMetric(ctx context.Context, d *db.Database, ca
 	}
 
 	scrapeStart := time.Now()
-	scrapeError := e.scrapeMetric(ctx, d, cache, ch, metric)
+	scrapeError := e.scrapeMetric(ctx, d, cache, ch, metric, ch == nil)
 	elapsed := time.Since(scrapeStart)
 	if scrapeError != nil {
 		e.observeCurrentMetricScrapeDuration(generation, d, metric, scrapeResultError, elapsed)
@@ -572,17 +572,13 @@ func hashFile(path string) ([sha256.Size]byte, error) {
 
 // ScrapeMetric collects one metric using the exporter's lifecycle context.
 func (e *Exporter) ScrapeMetric(d *db.Database, ch chan<- prometheus.Metric, m *config.Metric) error {
-	return e.scrapeMetric(e.ctx, d, e.metricsCache(d), ch, m)
+	return e.scrapeMetric(e.ctx, d, e.metricsCache(d), ch, m, false)
 }
 
-func (e *Exporter) scrapeMetric(ctx context.Context, d *db.Database, cache *MetricsCache, ch chan<- prometheus.Metric, m *config.Metric) error {
+// scrapeMetric sends samples to ch when provided and replaces the cache after the query. Background
+// refreshes keep the previous samples on errors, including errors encountered after reading rows.
+func (e *Exporter) scrapeMetric(ctx context.Context, d *db.Database, cache *MetricsCache, ch chan<- prometheus.Metric, m *config.Metric, keepCachedOnError bool) error {
 	e.logger.Debug("Calling function ScrapeGenericValues()")
-	return e.scrapeGenericValues(ctx, d, cache, ch, m)
-}
-
-// generic method for retrieving metrics. The results are sent to ch, unless it is nil, and replace the
-// cached values of the metric once the query has completed.
-func (e *Exporter) scrapeGenericValues(ctx context.Context, d *db.Database, cache *MetricsCache, ch chan<- prometheus.Metric, m *config.Metric) error {
 	metricsCount := 0
 	var results []prometheus.Metric
 	var constructionErr error
@@ -668,20 +664,18 @@ func (e *Exporter) scrapeGenericValues(ctx context.Context, d *db.Database, cach
 	}
 	e.logger.Debug("Calling function GeneratePrometheusMetrics()")
 	err := e.generatePrometheusMetrics(ctx, d, genericParser, m.Request, getQueryTimeout(e.logger, m, d))
-	// Replace the cached values at once, so concurrent readers never see a partial result.
-	cache.Store(m, results)
-	e.logger.Debug("ScrapeGenericValues() - metricsCount: " + strconv.Itoa(metricsCount))
-	if err != nil {
-		return err
+	if err == nil {
+		err = constructionErr
 	}
-	if constructionErr != nil {
-		return constructionErr
-	}
-	if !m.IgnoreZeroResult && metricsCount == 0 {
+	if err == nil && !m.IgnoreZeroResult && metricsCount == 0 {
 		// a zero result error is returned for caller error identification.
 		// https://github.com/oracle/oracle-db-appdev-monitoring/issues/168
-		return newZeroResultError()
+		err = newZeroResultError()
 	}
+	if err == nil || !keepCachedOnError {
+		cache.Store(m, results)
+	}
+	e.logger.Debug("ScrapeGenericValues() - metricsCount: " + strconv.Itoa(metricsCount))
 	return err
 }
 
