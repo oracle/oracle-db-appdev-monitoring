@@ -6,6 +6,7 @@ package collector
 import (
 	"context"
 	"database/sql"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -94,6 +95,74 @@ func TestBackgroundRefreshReportsAndRetriesFailures(t *testing.T) {
 	waitForRefreshes(t, exporter)
 	if got := gate.queries.Load(); got != 2 {
 		t.Fatalf("expected the failed refresh to be retried, got %d queries", got)
+	}
+}
+
+func TestBackgroundRefreshKeepsCachedValuesOnFailure(t *testing.T) {
+	failures := []struct {
+		name string
+		flag func(*queryGate) *atomic.Bool
+	}{
+		{name: "query error", flag: func(gate *queryGate) *atomic.Bool { return &gate.fail }},
+		{name: "error after a partial result", flag: func(gate *queryGate) *atomic.Bool { return &gate.failAfterRow }},
+		{name: "unexpected empty result", flag: func(gate *queryGate) *atomic.Bool { return &gate.empty }},
+	}
+	for _, failure := range failures {
+		t.Run(failure.name, func(t *testing.T) {
+			exporter, database, gate := newTestBackgroundRefreshExporter(t, false, 2, "test")
+			metric := exporter.metricsToScrape["test_value"]
+
+			collectWithin(t, exporter)
+			waitForRefreshes(t, exporter)
+			if got := collectWithin(t, exporter)[scheduledTestMetricName]; got != 1 {
+				t.Fatalf("initial metric = %v, want 1", got)
+			}
+
+			markDue(exporter, database, metric)
+			gate.value.Store("2")
+			failure.flag(gate).Store(true)
+			collectWithin(t, exporter)
+			waitForRefreshes(t, exporter)
+			values := collectWithin(t, exporter)
+			if got := values[scheduledTestMetricName]; got != 1 {
+				t.Fatalf("metric after failed refresh = %v, want cached value 1", got)
+			}
+			if got := values["oracledb_exporter_last_scrape_error"]; got != 1 {
+				t.Fatalf("last_scrape_error = %v, want 1", got)
+			}
+			waitForRefreshes(t, exporter)
+
+			failure.flag(gate).Store(false)
+			collectWithin(t, exporter)
+			waitForRefreshes(t, exporter)
+			if got := collectWithin(t, exporter)[scheduledTestMetricName]; got != 2 {
+				t.Fatalf("metric after successful retry = %v, want 2", got)
+			}
+		})
+	}
+}
+
+func TestBackgroundRefreshPublishesAllowedEmptyResult(t *testing.T) {
+	exporter, database, gate := newTestBackgroundRefreshExporter(t, false, 2, "test")
+	metric := exporter.metricsToScrape["test_value"]
+	metric.IgnoreZeroResult = true
+
+	collectWithin(t, exporter)
+	waitForRefreshes(t, exporter)
+	if got := collectWithin(t, exporter)[scheduledTestMetricName]; got != 1 {
+		t.Fatalf("initial metric = %v, want 1", got)
+	}
+
+	markDue(exporter, database, metric)
+	gate.empty.Store(true)
+	collectWithin(t, exporter)
+	waitForRefreshes(t, exporter)
+	values := collectWithin(t, exporter)
+	if hasValue(values, scheduledTestMetricName) {
+		t.Fatalf("metric after an allowed empty result = %v, want no sample", values[scheduledTestMetricName])
+	}
+	if got := values["oracledb_exporter_last_scrape_error"]; got != 0 {
+		t.Fatalf("last_scrape_error = %v, want 0", got)
 	}
 }
 

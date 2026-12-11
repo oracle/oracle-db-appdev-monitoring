@@ -135,6 +135,8 @@ oracledb_wait_time_system_io{database="db1"} 0.13
 oracledb_wait_time_user_io{database="db1"} 12.38
 ```
 
+`oracledb_exporter_last_scrape_error` is an exporter-wide gauge that counts errors reported during the last scrape. A value of `0` means that scrape reported no errors, and multiple errors can produce a value greater than `1`. Use `oracledb_exporter_last_scrape_error > 0` to alert on any error. The endpoint's HELP text still describes the gauge as binary.
+
 ## Per-Metric Scrape Duration
 
 The exporter can report how long the last scrape of each individual metric took, as

@@ -34,7 +34,7 @@ The macOS release build produces the following per-architecture tags. Check Orac
 | Thick (godror) | `<version>-arm64` | `<version>-amd64` |
 | Thin (go-oracledb) | `<version>-thin-arm64` | `<version>-thin-amd64` |
 
-For example, pull the published thick image for release 2.5.2 with the following command.
+For example, pull the published thick image for release 2.5.3 with the following command.
 
 ```bash
 docker pull container-registry.oracle.com/database/observability-exporter:2.5.3

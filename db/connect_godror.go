@@ -31,7 +31,7 @@ func newConnector(dbconfig config.DatabaseConfig, credentials config.DatabaseCre
 }
 
 func connectionParams(dbconfig config.DatabaseConfig, username, password string, clientInfo config.ClientInfoConfig) (godror.ConnectionParams, error) {
-	var P godror.ConnectionParams
+	P := poolConnectionParams(dbconfig.ConnectConfig)
 	if clientInfo.IsEnabled() {
 		P.OnInitStmts = []string{clientInfoSQL(clientInfo.GetLabel())}
 	}
@@ -44,22 +44,6 @@ func connectionParams(dbconfig config.DatabaseConfig, username, password string,
 		Valid: true,
 	}
 
-	if dbconfig.GetPoolIncrement() > 0 {
-		P.PoolParams.SessionIncrement = dbconfig.GetPoolIncrement()
-	}
-	if dbconfig.GetPoolMaxConnections() > 0 {
-		P.PoolParams.MaxSessions = dbconfig.GetPoolMaxConnections()
-	}
-	if dbconfig.GetPoolMinConnections() > 0 {
-		P.PoolParams.MinSessions = dbconfig.GetPoolMinConnections()
-	}
-	// godror defaults to standalone connections, which ignore PoolParams. Any explicit
-	// pool setting, including zero, opts into ODPI-C pooling. Administrative roles remain
-	// standalone because godror's IsStandalone enforces that restriction.
-	if dbconfig.PoolIncrement != nil || dbconfig.PoolMaxConnections != nil || dbconfig.PoolMinConnections != nil {
-		P.StandaloneConnection = sql.NullBool{Bool: false, Valid: true}
-	}
-	P.PoolParams.WaitTimeout = time.Second * 5
 	if dbconfig.DiscoveryMTLSProfile {
 		// Godror uses ConfigDir only when initializing the shared ODPI-C context.
 		// Keep the wallet in the descriptor so each connection uses its own path.
@@ -71,8 +55,28 @@ func connectionParams(dbconfig config.DatabaseConfig, username, password string,
 	} else {
 		P.ConfigDir = dbconfig.TNSAdmin
 	}
+	return P, nil
+}
 
-	switch dbconfig.Role {
+// poolConnectionParams supplies the settings that godror uses to select and size its native pool.
+func poolConnectionParams(cfg config.ConnectConfig) godror.ConnectionParams {
+	var P godror.ConnectionParams
+	if cfg.GetPoolIncrement() > 0 {
+		P.PoolParams.SessionIncrement = cfg.GetPoolIncrement()
+	}
+	if cfg.GetPoolMaxConnections() > 0 {
+		P.PoolParams.MaxSessions = cfg.GetPoolMaxConnections()
+	}
+	if cfg.GetPoolMinConnections() > 0 {
+		P.PoolParams.MinSessions = cfg.GetPoolMinConnections()
+	}
+	// An explicit pool setting opts into pooling. godror still treats administrative roles
+	// as standalone.
+	if cfg.PoolIncrement != nil || cfg.PoolMaxConnections != nil || cfg.PoolMinConnections != nil {
+		P.StandaloneConnection = sql.NullBool{Bool: false, Valid: true}
+	}
+	P.PoolParams.WaitTimeout = 5 * time.Second
+	switch cfg.Role {
 	case "SYSDBA":
 		P.AdminRole = dsn.SysDBA
 	case "SYSOPER":
@@ -90,8 +94,23 @@ func connectionParams(dbconfig config.DatabaseConfig, username, password string,
 	default:
 		P.AdminRole = dsn.NoRole
 	}
+	return P
+}
 
-	return P, nil
+func effectiveMaxOpenConnections(dbconfig config.DatabaseConfig) int {
+	sqlMax, _ := effectiveSQLPoolLimits(dbconfig)
+	params := poolConnectionParams(dbconfig.ConnectConfig)
+	if params.IsStandalone() {
+		return sqlMax
+	}
+	ociMax := params.PoolParams.MaxSessions
+	if ociMax <= 0 {
+		ociMax = dsn.DefaultPoolMaxSessions
+	}
+	if sqlMax <= 0 {
+		return ociMax
+	}
+	return min(sqlMax, ociMax)
 }
 
 func effectiveSQLPoolLimits(dbconfig config.DatabaseConfig) (int, int) {

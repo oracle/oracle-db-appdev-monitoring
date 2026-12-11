@@ -104,14 +104,10 @@ func (d *Database) StartupReady() bool {
 	return d.startupReady.Load()
 }
 
-// MaxOpenConnections returns the maximum number of open connections to the database, or 0 if the
-// number is unlimited.
+// MaxOpenConnections returns the tightest configured connection limit for this database,
+// including any active native pool. Zero means unlimited.
 func (d *Database) MaxOpenConnections() int {
-	maxOpenConns, _ := effectiveSQLPoolLimits(d.Config)
-	if maxOpenConns < 0 {
-		return 0
-	}
-	return maxOpenConns
+	return max(effectiveMaxOpenConnections(d.Config), 0)
 }
 
 // WarmupConnectionPool serially acquires connections to "warm up" the connection pool.
