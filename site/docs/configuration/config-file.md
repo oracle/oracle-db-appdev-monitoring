@@ -204,7 +204,7 @@ With background refresh enabled:
 - The values of a metric with its own `scrapeinterval` can be up to that interval, plus the duration of its query, old.
 - After the exporter starts, such a metric is reported once its first query completes.
 - A failed refresh is reported in `oracledb_exporter_last_scrape_error` and `oracledb_exporter_scrape_errors_total`, and is retried by the next scrape.
-- Background refreshes use at most all but one of a database's connections, so a scrape can always ping the database and run its other queries.
+- Background refreshes use at most all but one of a database's connections, so a scrape can always ping the database and run its other queries. For this reason, each database needs at least 2 connections: the exporter refuses to start, and rejects a changed config file, when `maxOpenConns` or `poolMaxConnections` of a database is `1`.
 - `oracledb_exporter_last_scrape_duration_seconds` and `oracledb_exporter_last_database_scrape_duration_seconds` only measure the scrape itself. Use [`oracledb_exporter_last_metric_scrape_duration_seconds`](../getting-started/default-metrics.md#per-metric-scrape-duration) to see how long background queries take.
 
 ### Config file in a container image

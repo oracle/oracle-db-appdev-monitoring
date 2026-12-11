@@ -69,7 +69,9 @@ func (e *Exporter) beginRefresh(d *db.Database) (context.Context, chan struct{},
 
 // refreshSlotsLocked returns the slots limiting the concurrent background refreshes of a database.
 // Background refreshes may use all but one of the database's connections, so a scrape can always
-// ping the database and run its other queries. Callers must hold refreshMu.
+// ping the database and run its other queries. The configuration is rejected when a database is
+// limited to a single connection, so the minimum of one slot only guards against an unbuffered
+// channel that would block every refresh. Callers must hold refreshMu.
 func (e *Exporter) refreshSlotsLocked(d *db.Database) chan struct{} {
 	if slots, ok := e.refreshSlots[d]; ok {
 		return slots

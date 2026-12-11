@@ -237,6 +237,54 @@ databases:
 	}
 }
 
+func TestLoadMetricsConfigurationValidatesBackgroundRefreshConnections(t *testing.T) {
+	tests := []struct {
+		name        string
+		backgroundE string
+		connect     string
+		wantErr     string
+	}{
+		{name: "one open connection", backgroundE: "true", connect: "maxOpenConns: 1", wantErr: "database default has maxOpenConns=1"},
+		{name: "one pool connection", backgroundE: "true", connect: "poolMaxConnections: 1", wantErr: "database default has poolMaxConnections=1"},
+		{name: "two open connections", backgroundE: "true", connect: "maxOpenConns: 2"},
+		{name: "unlimited open connections", backgroundE: "true", connect: "maxOpenConns: 0"},
+		{name: "default open connections", backgroundE: "true"},
+		{name: "one open connection with background refresh disabled", backgroundE: "false", connect: "maxOpenConns: 1"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			configPath := writeExporterConfig(t, `
+databases:
+  default:
+    username: scott
+    password: tiger
+    url: localhost:1521/freepdb1
+    `+tt.connect+`
+metrics:
+  backgroundRefresh:
+    enabled: `+tt.backgroundE+`
+`)
+
+			_, err := LoadMetricsConfiguration(testLogger(), &Config{ConfigFile: configPath})
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("expected config to load, got %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("expected config to be rejected")
+			}
+			for _, want := range []string{"metrics.backgroundRefresh.enabled requires at least 2 database connections", tt.wantErr} {
+				if !strings.Contains(err.Error(), want) {
+					t.Fatalf("expected error to contain %q, got %q", want, err)
+				}
+			}
+		})
+	}
+}
+
 func TestLoadMetricsConfigurationReadsPerMetricScrapeDuration(t *testing.T) {
 	tests := []struct {
 		name    string
