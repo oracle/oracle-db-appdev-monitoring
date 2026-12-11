@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -152,11 +153,18 @@ type MetricsFilesConfig struct {
 	ScrapeInterval          *time.Duration                `yaml:"scrapeInterval"`
 	ConnectionBackoff       *time.Duration                `yaml:"connectionBackoff"`
 	PerMetricScrapeDuration PerMetricScrapeDurationConfig `yaml:"perMetricScrapeDuration"`
+	BackgroundRefresh       BackgroundRefreshConfig       `yaml:"backgroundRefresh"`
 }
 
 // PerMetricScrapeDurationConfig configures the optional per-metric scrape duration metric.
 // The metric is disabled by default, as it adds one series per metric definition and database.
 type PerMetricScrapeDurationConfig struct {
+	Enabled *bool `yaml:"enabled"`
+}
+
+// BackgroundRefreshConfig configures refreshing metrics with a custom scrape interval in the
+// background. Disabled by default.
+type BackgroundRefreshConfig struct {
 	Enabled *bool `yaml:"enabled"`
 }
 
@@ -190,6 +198,16 @@ func (m *MetricsConfiguration) PerMetricScrapeDurationEnabled() bool {
 		return false
 	}
 	return *m.Metrics.PerMetricScrapeDuration.Enabled
+}
+
+// BackgroundRefreshEnabled reports whether metrics with a custom scrape interval are refreshed in
+// the background: a scrape serves their cached values instead of waiting for their queries.
+// Disabled by default.
+func (m *MetricsConfiguration) BackgroundRefreshEnabled() bool {
+	if m.Metrics.BackgroundRefresh.Enabled == nil {
+		return false
+	}
+	return *m.Metrics.BackgroundRefresh.Enabled
 }
 
 func (m *MetricsConfiguration) LogDestination() string {
@@ -409,6 +427,10 @@ func (m *MetricsConfiguration) mergeMetricsConfig() {
 		perMetricScrapeDuration := false
 		m.Metrics.PerMetricScrapeDuration.Enabled = &perMetricScrapeDuration
 	}
+	if m.Metrics.BackgroundRefresh.Enabled == nil {
+		backgroundRefresh := false
+		m.Metrics.BackgroundRefresh.Enabled = &backgroundRefresh
+	}
 }
 
 func (m *MetricsConfiguration) mergeOTLPConfig() {
@@ -432,7 +454,37 @@ func (m *MetricsConfiguration) validate(logger *slog.Logger) error {
 	if err := m.validateOTLPConfig(); err != nil {
 		return err
 	}
+	if err := m.validateBackgroundRefresh(); err != nil {
+		return err
+	}
 	return m.validateDatabasesFromConfig()
+}
+
+// validateBackgroundRefresh rejects databases limited to a single connection when background
+// refresh is enabled: a background query could hold the only connection and block the scrape.
+func (m *MetricsConfiguration) validateBackgroundRefresh() error {
+	if !m.BackgroundRefreshEnabled() {
+		return nil
+	}
+	names := make([]string, 0, len(m.Databases))
+	for name := range m.Databases {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		cfg := m.Databases[name]
+		setting := ""
+		switch {
+		case cfg.MaxOpenConns != nil && *cfg.MaxOpenConns == 1:
+			setting = "maxOpenConns"
+		case cfg.PoolMaxConnections != nil && *cfg.PoolMaxConnections == 1:
+			setting = "poolMaxConnections"
+		default:
+			continue
+		}
+		return fmt.Errorf("metrics.backgroundRefresh.enabled requires at least 2 database connections; database %s has %s=1. Increase the connection limit or disable background refresh.", name, setting)
+	}
+	return nil
 }
 
 func (m *MetricsConfiguration) validateOTLPConfig() error {
