@@ -8,7 +8,7 @@ TAGS           ?= $(DRIVER)
 PLATFORM       ?= amd64
 DOCKER_TARGET  ?= exporter-$(DRIVER)
 CGO_ENABLED    ?= $(if $(filter godror,$(DRIVER)),1,0)
-VERSION        ?= 2.5.2
+VERSION        ?= 2.5.4
 LDFLAGS        := -X main.Version=$(VERSION)
 GOFLAGS        := -ldflags "$(LDFLAGS) -s -w" --tags $(TAGS)
 BUILD_ARGS      = --build-arg VERSION=$(VERSION)

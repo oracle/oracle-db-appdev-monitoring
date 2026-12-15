@@ -10,7 +10,6 @@ List of upcoming and historic changes to the exporter.
 ### Next, TBD
 
 - Add opt-in [background refresh](../configuration/config-file.md#background-refresh) for metrics with a custom `scrapeinterval` in both scrape modes. Scrapes can serve cached values while refreshes run. Failed refreshes preserve the last successful values and are retried.
-- Update Go and the Docker build toolchain to 1.27.5, `golang.org/x/crypto` to v0.60.0, and `golang.org/x/net` to v0.64.0.
 - Use `metrics.connectionBackoff` for every failed database health check or reconnect.
 - Support versioned `go install` using the `/v3` Go module path.
 - Remove the go-ora driver and its `goora` build tag. Use [go-oracledb](../configuration/go-oracledb.md) for thin deployments.
@@ -27,6 +26,11 @@ List of upcoming and historic changes to the exporter.
 - Alert log output now contains the query columns directly, preserving original timestamps and message text.
 - Report invalid custom metric descriptors and label values as scrape errors while continuing to export valid series.
 - Reject negative metric scrape intervals even when OTLP publishing is disabled.
+
+### 2.5.4, December 15th, 2026
+
+- Updated the Go runtime and Docker build toolchain to 1.27.5.
+- Updated Go dependencies.
 
 ### 2.5.3, December 2nd, 2026
 
