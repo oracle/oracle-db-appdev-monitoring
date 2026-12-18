@@ -22,7 +22,6 @@ databases:
   # metricsPath: /metrics
 
   ## As many named database configurations may be defined as needed.
-  ## It is recommended to define your database config in the config file, rather than using CLI arguments.
 
   ## Database connection information for the "db1" database.
   db1:
@@ -49,6 +48,8 @@ databases:
     ### set maxIdleConns to zero and configure the pool* settings.
 
     ### Connection pooling settings for the go-sql connection pool
+    ## Maximum lifetime for a pooled connection before it is recycled
+    connMaxLifetime: 30m
     ## Max open connections for this database using go-sql connection pool
     maxOpenConns: 10
     ## Max idle connections for this database using go-sql connection pool
@@ -95,6 +96,8 @@ databases:
     ### set maxIdleConns to zero and configure the pool* settings.
 
     ### Connection pooling settings for the go-sql connection pool
+    ## Maximum lifetime for a pooled connection before it is recycled
+    connMaxLifetime: 30m
     ## Max open connections for this database using go-sql connection pool
     maxOpenConns: 10
     ## Max idle connections for this database using go-sql connection pool
