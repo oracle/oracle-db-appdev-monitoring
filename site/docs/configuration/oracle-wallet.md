@@ -87,7 +87,7 @@ docker run -it --rm \
     -v "$(pwd)/config.yaml:/exporter/config.yaml:ro" \
     -v "$(pwd)/wallet:/wallet:ro" \
     -p 9161:9161 \
-    container-registry.oracle.com/database/observability-exporter:2.5.4 \
+    container-registry.oracle.com/database/observability-exporter:2.5.5 \
     --config.file=/exporter/config.yaml
 ```
 

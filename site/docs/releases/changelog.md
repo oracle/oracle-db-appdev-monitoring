@@ -27,6 +27,10 @@ List of upcoming and historic changes to the exporter.
 - Report invalid custom metric descriptors and label values as scrape errors while continuing to export valid series.
 - Reject negative metric scrape intervals even when OTLP publishing is disabled.
 
+### 2.5.5, December 18th, 2026
+
+- Updated container runtime dependencies.
+
 ### 2.5.4, December 15th, 2026
 
 - Updated the Go runtime and Docker build toolchain to 1.27.5.

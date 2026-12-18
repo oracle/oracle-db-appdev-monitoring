@@ -11,12 +11,12 @@ To run the exporter in Kubernetes, you must complete the following steps.  All s
 
 ### Create a secret with credentials for connecting to the Oracle AI Database
 
-Create a secret with the Oracle AI Database user and password that the exporter should use to connect to the database using this command.  You must specify the correct user and password for your environment.  This example uses `pdbadmin` as the user and `Welcome12345` as the password:
+Create a secret with the Oracle AI Database user and password that the exporter should use to connect to the database using this command.  You must specify the correct user and password for your environment.  This example uses `pdbadmin` as the user and `<your-password>` as the password:
 
 ```bash
 kubectl create secret generic db-secret \
     --from-literal=username=pdbadmin \
-    --from-literal=password=Welcome12345 \
+    --from-literal=password='<your-password>' \
     -n exporter
 ```
 
@@ -61,13 +61,15 @@ kubectl create cm db-metrics-txeventq-exporter-config \
 
 ### Deploy the Oracle AI Database Observability exporter
 
-A sample Kubernetes manifest is provided [here](https://github.com/oracle/oracle-db-appdev-monitoring/blob/main/kubernetes/metrics-exporter-deployment.yaml).  You must edit this file to set the namespace you wish to use, the database connect string to use, and if you have any custom metrics, you will need to uncomment and customize some sections in this file.
+A sample Kubernetes manifest is provided [here](https://github.com/oracle/oracle-db-appdev-monitoring/blob/main/kubernetes/metrics-exporter-deployment.yaml).  You must edit this file to set the namespace you wish to use, the database connect string to use, and if you have any custom metrics, you will need to uncomment and customize some sections in this file.  Before applying the manifest, replace the sample image reference with the published digest for the exporter release you intend to run.
 
 Once you have made the necessary updates, apply the file to your cluster using this command:
 
 ```bash
 kubectl apply -f metrics-exporter-deployment.yaml
 ```
+
+The sample deployment runs with a non-root pod and container security context, a read-only root filesystem, and a writable `/tmp` volume for temporary files.
 
 You can check the deployment was successful and monitor the exporter startup with this command:
 
@@ -99,6 +101,14 @@ Once you have made any necessary udpates, apply the file to your cluster using t
 
 ```bash
 kubectl apply -f metrics-service-monitor.yaml
+```
+
+### Create a NetworkPolicy for metrics ingress
+
+Create a Kubernetes NetworkPolicy to limit ingress to the exporter metrics port.  A sample Kubernetes manifest is provided [here](https://github.com/oracle/oracle-db-appdev-monitoring/blob/main/kubernetes/metrics-exporter-network-policy.yaml).  The sample allows TCP ingress on port `9161` from pods in the same namespace; update the selectors if your Prometheus deployment scrapes from a different namespace.
+
+```bash
+kubectl apply -f metrics-exporter-network-policy.yaml
 ```
 
 ### Configure a Prometheus target (optional)

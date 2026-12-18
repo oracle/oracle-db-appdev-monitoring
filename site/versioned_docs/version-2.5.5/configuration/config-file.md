@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Exporter Configuration
 
-The recommended way to configure the exporter is with the `--config.file` argument, specifying a YAML configuration file.
+Configure the exporter with a YAML configuration file, specified with the `--config.file` argument or the `CONFIG_FILE` environment variable.
 
 The configuration file contains the following options:
 
@@ -50,6 +50,8 @@ databases:
     ### set maxIdleConns to zero and configure the pool* settings.
 
     ### Connection pooling settings for the go-sql connection pool
+    ## Maximum lifetime for a pooled connection before it is recycled
+    connMaxLifetime: 30m
     ## Max open connections for this database using go-sql connection pool
     maxOpenConns: 10
     ## Max idle connections for this database using go-sql connection pool
@@ -69,6 +71,11 @@ databases:
     #   label_name2: label_value2
 
 metrics:
+  ## Identify every exporter session in V$SESSION.CLIENT_INFO.
+  ## Set enabled to false to leave CLIENT_INFO unchanged (both drivers).
+  clientInfo:
+    label: oracledb_exporter
+    enabled: true
   ## The name of the database label applied to each metric. "database" by default.
   # databaseLabel: database
   ## How often to scrape metrics. If not provided, metrics will be scraped on request.
@@ -76,6 +83,10 @@ metrics:
   ## How long to wait before attempting to reconnect to an invalid database (login or locked user).
   ## Defaults to 5 minutes.
   # connectionBackoff: 5m
+  ## Report how long the last scrape of each individual metric took.
+  ## Disabled by default; adds one series per metric definition and database.
+  # perMetricScrapeDuration:
+  #   enabled: false
   ## Path to default metrics file.
   default: default-metrics.toml
   ## Paths to any custom metrics files
@@ -83,6 +94,10 @@ metrics:
     - custom-metrics-example/custom-metrics.toml
 
 log:
+  # Log level: debug, info, warn, or error
+  level: info
+  # Log output format: logfmt or json
+  format: logfmt
   # Path of log file
   destination: /opt/alert.log
   # Interval of log updates
@@ -95,9 +110,29 @@ log:
 #  listenAddresses: [':9161']
 #  systemdSocket: true|false
 #  configFile: /path/to/webconfigfile
+#  readHeaderTimeout: 10s
+#  readTimeout: 30s
+#  idleTimeout: 120s
 ```
 
 From the exporter configuration file, you may optionally load database credentials from [OCI Vault](./oci-vault.md), [Azure Vault](./azure-vault.md), or [HashiCorp Vault](./hashicorp-vault.md).
+
+### Database session identification
+
+By default, the exporter sets `V$SESSION.CLIENT_INFO` to `oracledb_exporter` on every session for all configured databases, including replacement connections. This works with godror, go-ora, and the experimental go-oracledb driver.
+
+Use `metrics.clientInfo.label` to customize the marker. Set `metrics.clientInfo.enabled: false` to skip setting `CLIENT_INFO`. Omitting these settings uses the defaults shown above. When enabled, a session initialization error prevents that connection from entering service.
+
+### Logging configuration
+
+The optional `log` section configures alert log export and exporter process logging.
+
+- `level`: Process log level. Accepted values are `debug`, `info`, `warn`, and `error`. Defaults to `info`.
+- `format`: Process log output format. Accepted values are `logfmt` and `json`. Defaults to `logfmt`.
+- `destination`: Base alert log file path. Defaults to `/log/alert.log`.
+- `interval`: Interval between alert log updates. Defaults to `15s`.
+- `disable`: Disable alert log export when set to `1`. Defaults to `0`.
+- `perDatabaseFiles`: Write alert logs to per-database files. Defaults to `false`.
 
 ### Web server configuration
 
@@ -108,6 +143,9 @@ web:
   listenAddresses: [':9161']
   systemdSocket: false
   configFile: /etc/metrics-exporter/web-config.yml
+  readHeaderTimeout: 10s
+  readTimeout: 30s
+  idleTimeout: 120s
 ```
 
 The `web` properties are:
@@ -115,6 +153,9 @@ The `web` properties are:
 - `listenAddresses`: One or more addresses for the exporter HTTP server to bind to. For example, `[':9161']` listens on port `9161` on all interfaces.
 - `systemdSocket`: Enables systemd socket activation. When set to `true`, systemd provides the listening socket.
 - `configFile`: Path to a Prometheus Exporter Toolkit web configuration file. Configure TLS, basic authentication, and other supported web server features in this file.
+- `readHeaderTimeout`: Maximum time to read request headers. Defaults to `10s`.
+- `readTimeout`: Maximum time to read the full HTTP request. Defaults to `30s`.
+- `idleTimeout`: Maximum time to wait for the next request on a keep-alive connection. Defaults to `120s`.
 
 Configure web server security settings such as TLS and basic authentication through `web.configFile`. Those settings should be defined in the Prometheus Exporter Toolkit configuration file, not as exporter-specific properties in the main exporter config file.
 
@@ -139,7 +180,13 @@ An individual metric may have its own scrape interval separate from the exporter
 To add your custom config file to a container image, you can layer the base exporter image and include that config:
 
 ```Dockerfile
-FROM container-registry.oracle.com/database/observability-exporter:2.3.0
+FROM container-registry.oracle.com/database/observability-exporter:2.5.5
 COPY my-exporter-config.yaml /
 ENTRYPOINT ["/oracledb_exporter", "--config.file", "/my-exporter-config.yaml"]
 ```
+
+### Dynamic Configuration
+
+The exporter watches the config file, and will dynamically restart when this file changes (keeping the same PID).
+
+If the new config file is invalid or otherwise cannot be parsed, the exporter continues using the previous version of the config file, until a valid config file is supplied.
