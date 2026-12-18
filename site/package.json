@@ -31,9 +31,11 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
+    "css-what": "8.1.0",
     "serialize-javascript": "7.1.4",
     "tinypool": "2.1.2",
-    "uuid": "14.0.1"
+    "uuid": "14.0.1",
+    "websocket-driver": "0.8.3"
   },
   "browserslist": {
     "production": [
@@ -48,6 +50,6 @@
     ]
   },
   "engines": {
-    "node": "^20.0.0 || >=22.0.0"
+    "node": "^20.19.0 || >=22.12.0"
   }
 }
